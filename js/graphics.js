@@ -98,6 +98,10 @@ function makeTextures(){
     const g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(0.15,'rgba(255,255,255,0.9)');g.addColorStop(0.4,'rgba(200,215,255,0.25)');g.addColorStop(1,'rgba(200,215,255,0)');
     x.fillStyle=g;x.fillRect(0,0,s,s);
   }));
+  TEX.streak=tex(canvas(128,(x,s)=>{
+    x.clearRect(0,0,s,s);
+    for(let i=0;i<46;i++){const px=r()*s,len=20+r()*70,py=r()*s,w=1+r()*2.5;const g=x.createLinearGradient(0,py,0,py+len);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(0.5,'rgba(255,255,255,'+(0.35+r()*0.5)+')');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(px,py,w,len);x.fillRect(px,py-s,w,len)}
+  }),false);
   TEX.dot=tex(canvas(32,(x,s)=>{const g=x.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,s,s)}));
 }
 
@@ -164,6 +168,13 @@ function addDef(b){
     case 'o': boxFaces(x1,x2,y1,y2,z1,z2,'orange','orange','orange');break;
     case 'b': boxFaces(x1,x2,y1,y2,z1,z2,'glass','roof',null,[0.4,1]);break;
     case 'gl':boxFaces(x1,x2,y1,y2,z1,z2,'metal','skyl',null);break;
+    case 'sb':{ // Speed-Booster: dunkle Platte mit leuchtenden Pfeilen in Schubrichtung
+      boxFaces(x1,x2,y1,y2,z1,z2,'dark','dark',null,[1,1]);
+      const d=b.dir||[0,-1],cx=(x1+x2)/2,cz=(z1+z2)/2,L2=Math.abs(d[0])>0.5?(x2-x1):(z2-z1),Wd=Math.abs(d[0])>0.5?(z2-z1):(x2-x1);
+      const ang=Math.atan2(d[0],d[1]);
+      for(let k=-1;k<=1;k++){const ox=cx+d[0]*k*L2*0.28,oz=cz+d[1]*k*L2*0.28,arm=Math.min(Wd*0.42,1.4);
+        for(const sgn of [-1,1])addGeo('pad',new T3.BoxGeometry(0.22,0.03,arm),mtx(ox-d[0]*arm*0.3+sgn*d[1]*arm*0.33,y2+0.012,oz-d[1]*arm*0.3-sgn*d[0]*arm*0.33,0,ang+sgn*0.8,0))}
+      break;}
   }
 }
 function addDeco(d){
@@ -248,7 +259,7 @@ function city(L){
   return {cx,cz,ex,ez,yLo,yHi};
 }
 /* Fliegender Verkehr: Bahnen über und unter der Strecke */
-let traffic=null;
+let traffic=null,draftMeshes=[];
 function buildTraffic(B,on,seed){
   if(traffic){scene.remove(traffic.group);traffic.body.geometry.dispose();traffic.glow.geometry.dispose();traffic=null}
   if(!on)return;
@@ -442,6 +453,16 @@ gfx.buildLevel=function(L){
   for(const d of L.decos)addDeco(d);
   const bounds=city(L);
   flushBuckets(levelRoot);
+  // Aufwind: durchscheinende Lichtsäulen mit aufsteigenden Schlieren
+  draftMeshes=[];
+  for(const u of (L.drafts||[])){
+    const w=u.max[0]-u.min[0],h=u.max[1]-u.min[1],d=u.max[2]-u.min[2];
+    const t=TEX.streak.clone();t.needsUpdate=true;t.wrapS=t.wrapT=T3.RepeatWrapping;t.repeat.set(Math.max(1,w/5),h/12);
+    const m=new T3.Mesh(new T3.BoxGeometry(w,h,d),new T3.MeshBasicMaterial({map:t,color:new T3.Color(M.lineCol).multiplyScalar(M.night?1.4:1.1),transparent:true,opacity:M.night?0.5:0.42,blending:T3.AdditiveBlending,depthWrite:false,side:T3.DoubleSide}));
+    m.position.set((u.min[0]+u.max[0])/2,(u.min[1]+u.max[1])/2,(u.min[2]+u.max[2])/2);levelRoot.add(m);draftMeshes.push(m);
+    boxFaces(u.min[0],u.max[0],u.max[1]-0.15,u.max[1],u.min[2],u.min[2]+0.15,'glowline',null,null,[1,1]);
+  }
+  flushBuckets(levelRoot);
   buildTraffic(bounds,true,L.index);
   const lg=new T3.BufferGeometry();lg.setAttribute('position',new T3.Float32BufferAttribute(lp,3));
   levelRoot.add(new T3.LineSegments(lg,lineMat));
@@ -480,6 +501,7 @@ gfx.render=function(V){
     a.needsUpdate=true;
   }
   updateTraffic(now/1000);
+  for(const m of draftMeshes)m.material.map.offset.y-=dt*0.9;
   goalMesh.rotation.y+=dt*1.4;goalMesh.position.y=goalLight.position.y+Math.sin(now/400)*0.15;
   if(V.drone){drone.position.set(V.drone[0],V.drone[1]+Math.sin(now/250)*0.15,V.drone[2]);drone.lookAt(f[0],f[1]+1.4,f[2]);for(let i=0;i<4;i++)drone.children[i].rotation.y+=dt*40}
   ghost.visible=!!V.ghost;

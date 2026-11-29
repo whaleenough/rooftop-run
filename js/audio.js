@@ -20,7 +20,7 @@ const TRACKS=[
  {name:'Dusk Bloom',    prog:[[44,'maj9'],[41,'m9'],[37,'maj9'],[39,'sus7'],[36,'m9'],[41,'m9'],[37,'maj9'],[39,'six9']], keys:'pad',    arp:'up',   lead:true,  choir:true},
  {name:'Weightless',    prog:[[43,'maj9'],[40,'m9'],[36,'maj9'],[38,'six9'],[47,'m9'],[40,'m9'],[36,'maj9'],[45,'m9']], keys:'rhodes', arp:'wave', lead:true,  choir:true}
 ];
-const LEVEL_TRACK=[0,4,3,5,2,1,3,5];
+const LEVEL_TRACK=[0,4,3,5,2,1,3,5,4];
 const SECTIONS=[['intro',8],['A',16],['B',16],['break',8],['C',16]];
 
 /* Stimmführung: Leittöne zuerst (Terz, Septime, None, Quinte), jede Stimme zum nächsten Ton */
@@ -221,6 +221,7 @@ function makeEngine(ac){
       case 'trick':{const [r,iv]=E.chord();[0,2,4].forEach((k,i)=>tone('sine',hz(r+24+iv[k%iv.length]),hz(r+24+iv[k%iv.length]),0.35,0.06,sfx,t+i*0.06,0.4));break}
       case 'cp':{const [r,iv]=E.chord();tone('sine',hz(r+24),hz(r+24),0.3,0.06,sfx,t,0.4);tone('sine',hz(r+24+iv[2]),hz(r+24+iv[2]),0.4,0.06,sfx,t+0.1,0.4);break}
       case 'goal':{const [r,iv]=E.chord();iv.concat([12]).forEach((n,i)=>tone('triangle',hz(r+24+n),hz(r+24+n),0.9,0.06,sfx,t+i*0.08,0.5));break}
+      case 'boost':burst(0.5,'bandpass',300,3500,1.2,0.12,sfx,t,0.01);tone('sine',180,520,0.4,0.08,sfx,t,0.3);break;
       case 'caught':tone('sawtooth',600,80,0.5,0.1,sfx,t);break;
       case 'step':{const p=0.85+Math.random()*0.3;burst(0.045,'lowpass',800*p,450*p,0.8,0.025+0.035*v,sfx,t,0.002);break}
     }
@@ -228,7 +229,7 @@ function makeEngine(ac){
 
   /* ---------- Dauergeräusche ---------- */
   const loop=(ftype,f,q)=>{const s=noiseSrc(now()),fl=ac.createBiquadFilter(),g=ac.createGain();fl.type=ftype;fl.frequency.value=f;fl.Q.value=q;g.gain.value=0;s.connect(fl);fl.connect(g);g.connect(sfx);return {fl,g}};
-  const wind=loop('bandpass',400,0.6), slide=loop('bandpass',900,1.1);
+  const wind=loop('bandpass',400,0.6), slide=loop('bandpass',900,1.1), draft=loop('lowpass',380,0.8);
   const whine=(()=>{const o=ac.createOscillator(),fl=ac.createBiquadFilter(),g=ac.createGain();o.type='sawtooth';o.frequency.value=800;fl.type='bandpass';fl.frequency.value=2200;fl.Q.value=7;g.gain.value=0;o.connect(fl);fl.connect(g);g.connect(sfx);o.start();return {o,g}})();
   const hum=(()=>{const g=ac.createGain(),fl=ac.createBiquadFilter();fl.type='lowpass';fl.frequency.value=320;g.gain.value=0;fl.connect(g);g.connect(sfx);
     for(const f of [55,55.9]){const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=f;o.connect(fl);o.start()}return {g,fl}})();
@@ -236,7 +237,8 @@ function makeEngine(ac){
     const t=now(),run=s.state==='run';
     const w=run?Math.min(1,Math.max(0,(s.speed-7)/12))*0.16+(s.zip?0.06:0):0;
     wind.g.gain.setTargetAtTime(w,t,0.2);wind.fl.frequency.setTargetAtTime(250+s.speed*60,t,0.2);
-    slide.g.gain.setTargetAtTime(run&&s.slide?0.07:0,t,0.05);slide.fl.frequency.setTargetAtTime(600+s.speed*40,t,0.1);
+    slide.g.gain.setTargetAtTime(run&&s.slide?0.07:0,t,0.05);
+    draft.g.gain.setTargetAtTime(run&&s.draft?0.16:0,t,0.15);slide.fl.frequency.setTargetAtTime(600+s.speed*40,t,0.1);
     whine.g.gain.setTargetAtTime(run&&s.zip?0.018:0,t,0.08);whine.o.frequency.setTargetAtTime(600+s.speed*30,t,0.1);
     const d=run?Math.max(0,1-s.droneDist/40):0;
     hum.g.gain.setTargetAtTime(d*0.1,t,0.2);hum.fl.frequency.setTargetAtTime(200+d*400,t,0.2);

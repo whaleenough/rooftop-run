@@ -8,7 +8,7 @@ const $ = id => document.getElementById(id);
 const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
 /* ---------- Level laden ---------- */
-const boxes = [], zips = [];
+const boxes = [], zips = [], drafts = [];
 let defs = [], decos = [];
 const api = {
   box(x1,x2,y1,y2,z1,z2,t='w',solid=true){
@@ -21,7 +21,11 @@ const api = {
     zips.push({A:[ax,ay,az],E:[bx,by,bz],u:d.map(x=>x/len),len});
   },
   pipe(z1,z2,y1,y2,top){ api.box(-6,6,y1,y2,z1,z2,'r'); api.box(-6.6,-6,top,y2,z1,z2,'g'); api.box(6,6.6,top,y2,z1,z2,'g'); },
-  deco(kind,x,y,z,s){ decos.push({kind,x,y,z,s}); }
+  deco(kind,x,y,z,s){ decos.push({kind,x,y,z,s}); },
+  // Speed-Booster: flacher Streifen auf dem Dach, schiebt in Richtung (dx,dz)
+  boost(x1,x2,z1,z2,top,dx,dz){ api.box(x1,x2,top-0.06,top+0.02,z1,z2,'sb'); const b=defs[defs.length-1]; const l=Math.hypot(dx,dz); b.dir=[dx/l,dz/l]; },
+  // Aufwind: Zone, die in der Luft nach oben trägt
+  updraft(x1,x2,z1,z2,y1,y2){ drafts.push({min:[x1,y1,z1],max:[x2,y2,z2]}); }
 };
 
 /* ---------- Spieler ---------- */
@@ -31,7 +35,7 @@ let yaw=0,pitch=0,H=1.8,eye=1.66,ground=false,coyote=0,jumpBuf=0,mom=6;
 let slideT=0,wr=null,wrCool=0,mantle=null,wc=null,wcUsed=false,wcEnd=0,wcN=null;
 let zip=null,zipCool=0,rollT=0,rollBuf=0,crouchPrev=false,stun=0,turnLeft=0;
 let dip=0,bob=0,cp=0,lvl=0,L=LEVELS[0],killY=-26;
-let trick=null,trickQ=null,airTricks=[],style=0,padHit=false,camRoll=0;
+let trick=null,trickQ=null,airTricks=[],style=0,padHit=false,camRoll=0,boostHit=null,boostT=0,inDraft=false;
 let state='menu',elapsed=0,lockFailed=false;
 let droneDelay=0;const dPos=[0,0,0];
 let rec=[],recNext=0,ghostData=null,ghostOn=store.get('rr2-ghost-on')!=='0';
@@ -59,7 +63,7 @@ function moveAxis(i,d,hits){
   p[i]+=d;
   const b=hitsAt(p[0],p[1],p[2],H);if(!b)return;
   if(i===1){
-    if(d<0){p[1]=b.max[1];ground=true;if(b.t==='p')padHit=true}else p[1]=b.min[1]-H;
+    if(d<0){p[1]=b.max[1];ground=true;if(b.t==='p')padHit=true;if(b.t==='sb')boostHit=b}else p[1]=b.min[1]-H;
     v[1]=0;return;
   }
   if(ground&&b.max[1]-p[1]<=0.45&&!hitsAt(p[0],b.max[1]+0.01,p[2],H)){p[1]=b.max[1]+0.001;return}
@@ -158,6 +162,8 @@ function update(dt){
 
   if(wc){v[1]=Math.max(0.6,7.5-10*wc.t);v[0]=-wc.n[0]*0.8;v[2]=-wc.n[2]*0.8}
   else v[1]-=(wr?(wr.t<1.1?4:G):G)*dt;
+  inDraft=false;
+  if(!ground&&!wr&&!wc)for(const u of drafts)if(p[0]>u.min[0]&&p[0]<u.max[0]&&p[2]>u.min[2]&&p[2]<u.max[2]&&p[1]>u.min[1]&&p[1]<u.max[1]){v[1]=Math.min(v[1]+36*dt,9);inDraft=true;break}
   if(wr){
     const dn=v[0]*wr.n[0]+v[2]*wr.n[2],tx=v[0]-wr.n[0]*dn,tz=v[2]-wr.n[2]*dn,tl=Math.hypot(tx,tz);
     if(tl>0.5){v[0]=tx/tl*wr.sp-wr.n[0]*0.6;v[2]=tz/tl*wr.sp-wr.n[2]*0.6}
@@ -166,7 +172,9 @@ function update(dt){
   const wasGround=ground,vy=v[1];
   const hits=[];
   moveAxis(0,v[0]*dt,hits);moveAxis(2,v[2]*dt,hits);
-  ground=false;padHit=false;moveAxis(1,v[1]*dt,hits);
+  ground=false;padHit=false;boostHit=null;moveAxis(1,v[1]*dt,hits);
+  boostT=Math.max(0,boostT-dt);
+  if(boostHit&&ground){const d=boostHit.dir,sp=Math.max(Math.hypot(v[0],v[2]),20);v[0]=d[0]*sp;v[2]=d[1]*sp;mom=Math.max(mom,MAXM+3);slideT=0;if(boostT<=0){toast('Boost!');RR.sfx&&RR.sfx('boost')}boostT=0.6}
   if(padHit){v[1]=15;ground=false;coyote=0;slideT=0;if(!wasGround||vy<-2){toast('Sprungpad');RR.sfx&&RR.sfx('pad')}}
   hs=Math.hypot(v[0],v[2]);
   if(ground){
@@ -256,11 +264,11 @@ function showMenu(){
   $('ov').style.display='grid';$('hint').textContent='Wähle ein Level';$('warn').style.display='none';
 }
 function loadLevel(i){
-  boxes.length=0;zips.length=0;defs=[];decos=[];lvl=i;L=LEVELS[i];
+  boxes.length=0;zips.length=0;drafts.length=0;defs=[];decos=[];lvl=i;L=LEVELS[i];
   L.build(api);
   RR.decorate(api,boxes,zips,L.cps,i,L.path?L.path.map(n=>n.p):null);
   killY=Math.min(...L.cps.map(c=>c.p[1]),L.goal[1])-22;
-  gfx.buildLevel({mood:L.mood,defs,zips,decos,goal:L.goal,chaser:!!L.chaser,index:i,route:L.path?L.path.map(n=>n.p):null,traffic:!!L.traffic});
+  gfx.buildLevel({mood:L.mood,defs,zips,decos,goal:L.goal,chaser:!!L.chaser,index:i,route:L.path?L.path.map(n=>n.p):null,traffic:!!L.traffic,drafts});
   RR.audioLevel&&RR.audioLevel(i,!!L.chaser);
   $('lvname').textContent=(i+1)+' · '+L.name;
   try{const g=JSON.parse(store.get('rr2-ghost-'+i)||'null');ghostData=g&&g.d&&g.d.length?g.d:null}catch(e){ghostData=null}
@@ -398,13 +406,13 @@ function frame(now){
     fov,speed:hs,speed01:Math.max(0,Math.min(1,(hs-8)/9)),
     drone:L.chaser?dPos:null,ghost,reduce
   });
-  RR.audioUpdate&&RR.audioUpdate({state,speed:hs,ground,zip:!!zip,wr:!!wr,slide:slideT>0,air:!ground&&!zip&&!wr,droneDist:L.chaser?droneDist:99,phase:bob,dt,flow:mom>MAXM+0.2});
+  RR.audioUpdate&&RR.audioUpdate({state,speed:hs,ground,zip:!!zip,wr:!!wr,slide:slideT>0,air:!ground&&!zip&&!wr,draft:inDraft,droneDist:L.chaser?droneDist:99,phase:bob,dt,flow:mom>MAXM+0.2});
   requestAnimationFrame(frame);
 }
 
 /* Test-Zugang für die Physik-Tests */
 RR._test={update,respawn,loadLevel,tryTrick,TR,keys,p,v,
-  get:()=>({ground,wr,wc,mantle,zip,trick,style,mom,state,cp,yaw,killY,slideT}),
+  get:()=>({ground,wr,wc,mantle,zip,trick,style,mom,state,cp,yaw,killY,slideT,inDraft}),
   set:o=>{if('yaw' in o)yaw=o.yaw;if('mom' in o)mom=o.mom;if('state' in o)state=o.state;if('turn' in o)turnLeft=o.turn;if('jump' in o)jumpBuf=o.jump;if('cp' in o)cp=o.cp},
   boxes};
 

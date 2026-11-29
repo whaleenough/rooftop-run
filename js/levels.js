@@ -19,7 +19,7 @@ RR.LEVELS = [
    {z:-197,p:[0,0,-200],hint:'Spring ans rote Seil: Seilrutsche'},
    {z:-250,p:[0,-4.6,-253],hint:'Rechts abbiegen und über die Lücke'},
    {p:[20,-4.6,-287],r:4,yaw:EAST,hint:'Die Wand hoch, dann links'},
-   {p:[54,-1.2,-312],r:4,yaw:NORTH,hint:'Großer Sprung in die Tiefe – Landungen kosten kein Tempo. Paket holen!'}],
+   {p:[54,-1.2,-312],r:4,yaw:NORTH,hint:'Über den Speed-Booster und mit Vollgas in die Tiefe springen – Paket holen!'}],
   path:[{p:[0,0,3]},{p:[0,0,-33.4],a:'jump'},{p:[-3.6,0,-50]},{p:[-3.8,0,-59.5],a:'wrL'},{p:[0,0,-90]},{p:[0,0,-103.2],a:'jump'},{p:[0,3.4,-112]},{p:[0,3.4,-116.5],a:'slide'},{p:[0,3.4,-123.5],a:'stand'},{p:[0,3.4,-135.4],a:'jump'},{p:[0,-2,-160]},{p:[0,-2,-175.5],a:'jump'},{p:[0,-1,-182.5]},{p:[0,-1,-183.7],a:'jump'},{p:[0,0,-190.5]},{p:[0,0,-191.7],a:'jump'},{p:[0,0,-200]},{p:[0,0,-207],a:'jump'},{p:[0,-4.6,-262]},{p:[2,-4.6,-287]},{p:[7.6,-4.6,-287],a:'jump'},{p:[30,-4.6,-287]},{p:[39.3,-4.6,-287],a:'jump'},{p:[48,-1.2,-287]},{p:[54,-1.2,-281]},{p:[54,-1.2,-295.6],a:'jump'},{p:[54,-1.2,-320]},{p:[54,-1.2,-329.6],a:'jump'},{p:[54,-6,-362]}],
   build(a){
    a.box(-7,7,-30,0,-34,6);a.box(-2.5,2.5,0,1,-16,-15,'r');
@@ -36,7 +36,7 @@ RR.LEVELS = [
    // Verlängerung: rechts, Wand hoch, links, großer Drop
    a.box(14,40,-30,-4.6,-292,-282);a.box(24,25,-4.6,-3.6,-292,-282,'r');
    a.box(40,60,-30,-1.2,-296,-278);a.box(39.94,40,-1.6,-1.2,-296,-278,'r',false);
-   a.box(50,58,-30,-1.2,-330,-302);
+   a.box(50,58,-30,-1.2,-330,-302);a.boost(52,56,-327,-321,-1.2,0,-1);
    a.box(46,62,-40,-6,-370,-338);
   }},
  {name:'Kräne',sub:'Lange Lücken, Balkon-Trick, Doppel-Wallrun',mood:'sunset',goal:[-136,-10.7,-287],
@@ -256,6 +256,31 @@ RR.LEVELS.push(
    tower(a,-116,-96,-140,-126,-22);
    a.zip(-112,-18.6,-133,-190,-38,-133);
    tower(a,-210,-180,-150,-115,-40);
+  }},
+ {name:'Aufwind',sub:'Speed-Booster, Aufwind über die Schlucht, Wall-Run-Kette',mood:'sunset',goal:[170,9.3,-202],traffic:true,
+  cps:[
+   {p:[0,0,3],yaw:NORTH,hint:'Über den Speed-Booster – mit Vollgas springen'},
+   {p:[0,-3,-64],r:5,yaw:NORTH,hint:'Spring über die Schlucht – der Aufwind trägt dich hinüber'},
+   {p:[0,0,-140],r:5,yaw:EAST,hint:'Rechts: Wall-Run-Kette – Wallrun, Leertaste, nächste Wand, Leertaste …'},
+   {p:[60,0,-145],r:5,yaw:EAST,hint:'Links: Booster und Aufwind hoch aufs nächste Dach'},
+   {p:[70,2,-192],r:5,yaw:EAST,hint:'Rechts: Booster-Weitsprung, dann trägt dich der Aufwind aufs Hochhaus – Paket holen!'}],
+  path:[{p:[0,0,3]},{p:[0,0,-39.4],a:'jump'},{p:[0,-3,-70]},{p:[0,-3,-89.4],a:'jump'},{p:[0,0,-140]},{p:[0,0,-145]},
+   {p:[5.6,0,-145],a:'wrL'},{p:[15,0,-147.1],a:'wj'},{p:[26,0,-142.9],a:'wj'},{p:[36,0,-147.1],a:'wj'},{p:[46,0,-142.9]},
+   {p:[60,0,-145]},{p:[70,0,-141]},{p:[70,0,-151.4],a:'jump'},{p:[70,2,-190]},{p:[72,2,-202]},{p:[79.4,2,-202],a:'jump'},{p:[110,0,-202]},{p:[129.4,0,-202],a:'jump'},{p:[160,8,-202]},{p:[170,8,-202]}],
+  build(a){
+   tower(a,-6,6,-40,6,0);a.boost(-2,2,-36,-30,0,0,-1);
+   tower(a,-6,6,-90,-56,-3);
+   a.updraft(-7,7,-120,-98,-90,6);
+   tower(a,-6,6,-160,-130,0);
+   tower(a,-60,-14,-140,-60,120);tower(a,14,60,-125,-60,150);          // Riesentürme neben der Schlucht
+   // Wall-Run-Kette: abwechselnd linke und rechte Wand
+   tower(a,8,20,-149,-147.5,8,'r');tower(a,18,30,-142.5,-141,8,'r');tower(a,28,40,-149,-147.5,8,'r');tower(a,38,50,-142.5,-141,8,'r');
+   tower(a,49,80,-152,-138,0);a.boost(66,74,-151,-146,0,0,-1);
+   a.updraft(60,80,-174,-155,-90,5);
+   tower(a,60,80,-210,-176,2);a.boost(73,79,-205,-199,2,1,0);
+   tower(a,96,130,-210,-194,0);
+   a.updraft(131,146,-213,-191,-90,9);
+   tower(a,146,182,-216,-188,8);
   }}
 );
 
@@ -267,7 +292,7 @@ RR.decorate = function(a, solids, zips, cps, seedBase, route){
   const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
   const box = (x1,x2,y1,y2,z1,z2) => ({min:[x1,y1,z1],max:[x2,y2,z2]});
   const inter = (A,B,pad) => A.min[0]-pad<B.max[0]&&A.max[0]+pad>B.min[0]&&A.min[1]-pad<B.max[1]&&A.max[1]+pad>B.min[1]&&A.min[2]-pad<B.max[2]&&A.max[2]+pad>B.min[2];
-  const hot = solids.filter(b=>b.t==='r'||b.t==='p').slice();
+  const hot = solids.filter(b=>b.t==='r'||b.t==='p'||b.t==='sb').slice();
   for (const z of zips) for (const P of [z.A, z.E]) hot.push(box(P[0]-1,P[0]+2,P[1]-8,P[1]+1,P[2]-1,P[2]+1));
   for (const z of zips) { // die ganze Seilstrecke freihalten
     for (let s=0;s<=z.len;s+=2){const x=z.A[0]+z.u[0]*s,y=z.A[1]+z.u[1]*s,zz=z.A[2]+z.u[2]*s;hot.push(box(x-1,x+1,y-4,y,zz-1,zz+1))}
