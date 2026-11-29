@@ -48,7 +48,7 @@ function tryTrick(t){
   if(trick){trickQ=t;return}
   wr=null;trick={...t,t:0};
 }
-function crashLanding(msg){ v[0]*=0.15;v[2]*=0.15;mom=6;stun=0.45;dip=0.5;toast(msg);flash(0.25); }
+function crashLanding(msg){ dip=0.35;toast(msg); }
 
 function hitsAt(x,y,z,h){
   for(const b of boxes)
@@ -172,7 +172,7 @@ function update(dt){
   if(ground){
     coyote=0.12;wcUsed=false;
     if(!wasGround&&(trick||airTricks.length)){
-      if(trick&&trick.t/trick.d<0.8){crashLanding('Bruchlandung!');RR.sfx&&RR.sfx('crash')}
+      if(trick&&trick.t/trick.d<0.8){crashLanding('Trick nicht gestanden');RR.sfx&&RR.sfx('land',1);if(f>0)mom=Math.max(mom,Math.min(MAXM,hs))}
       else{
         if(trick)airTricks.push(trick);
         const n=airTricks.length,pts=airTricks.reduce((a,t)=>a+t.pts,0)*n;
@@ -184,8 +184,8 @@ function update(dt){
       trick=null;trickQ=null;airTricks=[];
     }else if(!wasGround){
       if(vy<-12){
-        if(rollBuf>0||crouch){rollT=0.5;toast('Abgerollt');mom=Math.max(mom,Math.min(MAXM,hs));RR.sfx&&RR.sfx('roll')}
-        else{crashLanding('Harte Landung – Shift zum Abrollen');RR.sfx&&RR.sfx('crash')}
+        if(rollBuf>0||crouch){rollT=0.5;RR.sfx&&RR.sfx('roll')}else{dip=Math.min(0.35,-vy*0.02);RR.sfx&&RR.sfx('land',1)}
+        if(f>0)mom=Math.max(mom,Math.min(MAXM,hs));
       }else{if(vy<-8)dip=Math.min(0.3,-vy*0.02);if(f>0)mom=Math.max(mom,Math.min(MAXM,hs));RR.sfx&&RR.sfx('land',Math.min(1,-vy/12))}
     }
   }else coyote-=dt;
@@ -194,7 +194,7 @@ function update(dt){
     const top=h.b.max[1]-p[1],face=-(fwd[0]*h.n[0]+fwd[2]*h.n[2]);
     if(trick)continue;
     if(f>0&&face>0.5&&top>0.3&&top<1.6&&!hitsAt(p[0]-h.n[0]*0.5,h.b.max[1]+0.01,p[2]-h.n[2]*0.5,1.8)&&(!ground||keys.Space||(top<1.15&&Math.abs(h.vin)>4))){
-      mantle={t:0,y0:p[1],y1:h.b.max[1]+0.01,n:h.n,sp:Math.max(Math.abs(h.vin),mom*0.75)};wr=null;wc=null;v[1]=0;RR.sfx&&RR.sfx('grab');return;
+      mantle={t:0,y0:p[1],y1:h.b.max[1]+0.01,n:h.n,sp:Math.max(Math.abs(h.vin),mom)};wr=null;wc=null;v[1]=0;RR.sfx&&RR.sfx('grab');return;
     }
     if(!ground&&!wc&&!wcUsed&&f>0&&face>0.85&&top>=1.6&&v[1]>-3){
       wc={n:h.n,t:0};wcUsed=true;wr=null;RR.sfx&&RR.sfx('grab');
@@ -240,10 +240,11 @@ function showMenu(){
    <kbd>W A S D</kbd><span>Laufen – geradeaus rennen baut Tempo auf (bis ${Math.round(MAXM*3.6)} km/h)</span>
    <kbd>Maus</kbd><span>Umsehen</span>
    <kbd>Leertaste</kbd><span>Springen · Hochziehen · Wall-Climb · Wall-Jump</span>
-   <kbd>Shift / C</kbd><span>Rutschen im Sprint (ohne Tempoverlust, solange du hältst) · Ducken · kurz vor der Landung: Abrollen</span>
+   <kbd>Shift / C</kbd><span>Rutschen im Sprint (ohne Tempoverlust, solange du hältst) · Ducken · beim Landen: Abrollen</span>
    <kbd>Q</kbd><span>180°-Drehung (an der Wand: danach Wall-Jump)</span>
    <kbd>E F X V</kbd><span>In der Luft: Salto vorwärts · Rückwärtssalto · Schraube · Seitsalto. Mehrere pro Sprung = Kombo</span>
-   <kbd>R · G · M · Esc</kbd><span>Checkpoint · Geist an/aus · Musik an/aus · Pause</span>
+   <kbd>R · G · M · N</kbd><span>Checkpoint · Geist an/aus · Musik an/aus · nächster Track</span>
+   <kbd>Esc</kbd><span>Pause</span>
   </div>
   <div class="lvls">${lv}</div>
   <div class="qrow"><span>Grafik</span>${Q.map(([k,n])=>`<button class="q${k===quality?' on':''}" data-q="${k}">${n}</button>`).join('')}</div>
@@ -260,7 +261,7 @@ function loadLevel(i){
   RR.decorate(api,boxes,zips,L.cps,i,L.path?L.path.map(n=>n.p):null);
   killY=Math.min(...L.cps.map(c=>c.p[1]),L.goal[1])-22;
   gfx.buildLevel({mood:L.mood,defs,zips,decos,goal:L.goal,chaser:!!L.chaser,index:i,route:L.path?L.path.map(n=>n.p):null,traffic:!!L.traffic});
-  RR.audioMood&&RR.audioMood(L.mood,!!L.chaser);
+  RR.audioLevel&&RR.audioLevel(i,!!L.chaser);
   $('lvname').textContent=(i+1)+' · '+L.name;
   try{const g=JSON.parse(store.get('rr2-ghost-'+i)||'null');ghostData=g&&g.d&&g.d.length?g.d:null}catch(e){ghostData=null}
 }
@@ -270,6 +271,7 @@ function start(i){
   cp=0;respawn();state='run';elapsed=0;style=0;rec=[];recNext=0;
   $('warn').style.display='none';
   $('ov').style.display='none';lockIt();
+  if(RR.audioTrackName&&RR.audioIs&&RR.audioIs('music'))toast('♪ '+RR.audioTrackName());
 }
 function finish(){
   state='done';RR.sfx&&RR.sfx('goal');
@@ -310,6 +312,7 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyR')respawn();
   if(e.code==='KeyQ'&&turnLeft<=0)turnLeft=Math.PI;
   if(TR[e.code])tryTrick(TR[e.code]);
+  if(e.code==='KeyN'&&RR.audioNext){toast('♪ '+RR.audioNext())}
   if(e.code==='KeyM'){const on=RR.audioToggle&&RR.audioToggle('music');toast(on?'Musik an':'Musik aus')}
   if(e.code==='KeyG'){ghostOn=!ghostOn;store.set('rr2-ghost-on',ghostOn?'1':'0');toast(ghostOn?'Geist an':'Geist aus')}
 });

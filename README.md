@@ -13,17 +13,19 @@ Läuft in jedem aktuellen Desktop-Browser mit Maus und Tastatur. Keine Installat
 | W A S D | Laufen – geradeaus rennen baut Tempo auf |
 | Maus | Umsehen |
 | Leertaste | Springen, Hochziehen, Wall-Climb, Wall-Jump |
-| Shift / C | Rutschen (ohne Tempoverlust, solange gehalten), Ducken, kurz vor der Landung: Abrollen |
+| Shift / C | Rutschen (ohne Tempoverlust, solange gehalten), Ducken, beim Landen: Abrollen |
 | Q | 180°-Drehung |
 | E F X V | In der Luft: Salto vorwärts, Rückwärtssalto, Schraube, Seitsalto |
-| R · G · M · Esc | Checkpoint · Geist an/aus · Musik an/aus · Pause |
+| R · G · M · N | Checkpoint · Geist an/aus · Musik an/aus · nächster Track |
+| Esc | Pause |
 
 ## Inhalt
 
 - 8 Level: Tutorial, Kräne, Verfolgungsjagd, Trick-Park und vier nicht-lineare Megacity-Level (Gassen, Schlucht, Hochbahn, Abstieg)
 - Wallrun, Wall-Climb, Seilrutschen, Sprungpads, Tricks mit Kombos, Drohne als Verfolger, Geist der eigenen Bestzeit
 - Stimmungen: Tag, Sonnenuntergang, Nacht, Bernstein-Smog, Abenddämmerung
-- Adaptiver Soundtrack, komplett live im Browser synthetisiert, mit gelegentlichen Drum-and-Bass-Phasen
+- Sechs Drum-and-Bass-Tracks (174 BPM), komplett live im Browser synthetisiert: Liquid Skyline, Concrete Roller, Night Protocol, Amber Jungle, Dusk Atmos, Jump Up Run. Jedes Level hat seinen eigenen Track, das Lauftempo öffnet den Filter.
+- Landungen kosten kein Tempo – egal aus welcher Höhe
 
 ## Technik
 
