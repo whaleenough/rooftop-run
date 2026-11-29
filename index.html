@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rooftop Run</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="lines"></canvas>
+<div id="hud">
+  <div id="time">0:00.00</div>
+  <div id="lvname"></div>
+  <div id="spd"><i></i></div>
+  <div id="kmh">0 km/h</div>
+  <div id="style">Style 0</div>
+  <div id="warn">Drohne 30 m</div>
+  <div id="dot"></div>
+  <div id="toast"></div>
+  <div id="hint">Wähle ein Level</div>
+  <div id="ghostlbl"></div>
+  <div id="flash"></div>
+</div>
+<div id="ov"><div class="panel" id="panel"></div></div>
+<div id="loading">Stadt wird gebaut …</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Sky.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/graphics.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+<script>{const l=document.getElementById('loading');if(l)l.remove()}</script>
+</body>
+</html>

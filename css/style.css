@@ -1,0 +1,49 @@
+/*
+VOICE: kühl, schnell, klar – ein Runner über einer sterilen Stadt
+IDEA: Freerunning-Parcours wie in Mirror's Edge, Runner Vision färbt Wege rot
+PICTURE: das Spiel selbst, Vollbild, weiße Dächer unter weitem Himmel
+COLOUR and TYPE: Weiß, Himmelblau, Signalrot #e8322b; Barlow Condensed fürs HUD
+LAYOUT: Vollbild-Canvas, HUD in den Ecken, ein Overlay-Panel für Menü und Ergebnis
+*/
+:root{color-scheme:light;--red:#e8322b;--ink:#111418;--sky:#9fd3f2}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#0d1420;font:16px/1.5 Barlow,system-ui,sans-serif;color:var(--ink)}
+canvas{display:block}
+#lines{position:fixed;inset:0;pointer-events:none}
+#hud{position:fixed;inset:0;pointer-events:none}
+#time{position:absolute;top:18px;left:22px;font:700 44px/1 "Barlow Condensed",sans-serif;color:#fff;text-shadow:0 2px 8px rgba(0,30,60,.45)}
+#lvname{position:absolute;top:66px;left:22px;font:600 14px/1 Barlow,sans-serif;color:#fff;text-shadow:0 1px 4px rgba(0,30,60,.5)}
+#spd{position:absolute;top:88px;left:22px;width:200px;height:6px;background:rgba(255,255,255,.35)}
+#spd i{display:block;height:100%;width:0;background:var(--red)}
+#kmh,#style{position:absolute;left:22px;font:700 20px/1 "Barlow Condensed",sans-serif;color:#fff;text-shadow:0 1px 4px rgba(0,30,60,.5)}
+#kmh{top:100px}#style{top:126px}
+#warn{position:absolute;top:18px;right:22px;font:700 26px/1 "Barlow Condensed",sans-serif;color:#fff;background:var(--red);padding:8px 14px;display:none}
+#ghostlbl{position:absolute;bottom:28px;right:22px;font:600 13px/1 Barlow,sans-serif;color:#fff;text-shadow:0 1px 4px rgba(0,30,60,.6)}
+#hint{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.93);padding:8px 16px;font-weight:600;font-size:16px;max-width:min(720px,90vw);text-align:center;border-left:4px solid var(--red)}
+#toast{position:absolute;top:28%;left:50%;transform:translateX(-50%);font:700 30px/1 "Barlow Condensed",sans-serif;color:#fff;text-shadow:0 2px 10px rgba(0,30,60,.6);opacity:0;transition:opacity .25s;white-space:nowrap}
+#dot{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+#flash{position:absolute;inset:0;background:var(--red);opacity:0;transition:opacity .4s}
+#ov{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(90deg,rgba(10,20,35,.35),rgba(10,20,35,0) 70%);overflow:auto;padding:16px}
+.panel{background:rgba(255,255,255,.96);width:min(600px,94vw);padding:26px 28px 24px;box-shadow:0 20px 60px rgba(0,20,50,.35)}
+.panel h1{font:700 50px/1 "Barlow Condensed",sans-serif;margin:0 0 8px;text-wrap:balance}
+.panel h1 b{color:var(--red)}
+.panel p{margin:0 0 14px;color:#3a4048}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:0 0 18px;font-size:15px}
+.keys kbd{font:600 14px/1 Barlow,sans-serif;background:#eef1f4;border:1px solid #d5dae0;padding:5px 8px;text-align:center;white-space:nowrap}
+.lvls{display:grid;gap:8px}
+.lv{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;background:#fff;color:var(--ink);border:2px solid #dfe4ea;padding:10px 14px;text-align:left;font:700 22px/1.1 "Barlow Condensed",sans-serif}
+.lv:hover{border-color:var(--red)}
+.lv small{display:block;font:400 14px/1.3 Barlow,sans-serif;color:#5d646d}
+.lv span{font:600 15px/1.3 Barlow,sans-serif;color:#5d646d;white-space:nowrap;text-align:right}
+.qrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px;font-weight:600}
+.qrow span{margin-right:4px}
+.q{font:600 15px/1 Barlow,sans-serif;background:#eef1f4;color:var(--ink);border:2px solid transparent;padding:10px 14px;min-height:44px}
+.q.on{border-color:var(--red);background:#fff}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+button{font:700 22px/1 "Barlow Condensed",sans-serif;letter-spacing:.02em;background:var(--red);color:#fff;border:0;padding:13px 24px;min-height:44px;cursor:pointer}
+button.alt{background:#eef1f4;color:var(--ink)}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.small{font-size:13px;color:#69707a;margin-top:14px}
+#loading{position:fixed;inset:0;display:grid;place-items:center;color:#fff;font:700 28px/1 "Barlow Condensed",sans-serif;background:#0d1420}
+@media (max-width:600px){.panel h1{font-size:40px}.keys{font-size:14px}}
+@media (prefers-reduced-motion:reduce){#flash,#toast{transition:none}}
