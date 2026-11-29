@@ -217,7 +217,7 @@ function update(dt){
       const t=Math.max(0,Math.min(z.len,hx*z.u[0]+hy*z.u[1]+hz*z.u[2]));
       if(t>z.len-3)continue;
       const dx=hx-z.u[0]*t,dy=hy-z.u[1]*t,dz=hz-z.u[2]*t;
-      if(Math.hypot(dx,dy,dz)<1.3){zip={z,s:t,spd:Math.max(8,hs)};wr=null;wc=null;trick=null;trickQ=null;toast('Seilrutsche');RR.sfx&&RR.sfx('zip');break}
+      if(Math.hypot(dx,dy,dz)<1.7){zip={z,s:t,spd:Math.max(8,hs)};wr=null;wc=null;trick=null;trickQ=null;toast('Seilrutsche');RR.sfx&&RR.sfx('zip');break}
     }
   }
 

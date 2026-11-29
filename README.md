@@ -21,10 +21,10 @@ Läuft in jedem aktuellen Desktop-Browser mit Maus und Tastatur. Keine Installat
 
 ## Inhalt
 
-- 8 Level: Tutorial, Kräne, Verfolgungsjagd, Trick-Park und vier nicht-lineare Megacity-Level (Gassen, Schlucht, Hochbahn, Abstieg)
+- 8 lange Level: Tutorial, Kräne, Verfolgungsjagd, Trick-Park und vier nicht-lineare Megacity-Level (Gassen, Schlucht, Hochbahn, Abstieg) – jedes mit Abbiegungen, Kletterwänden, Wallruns und Seilrutschen
 - Wallrun, Wall-Climb, Seilrutschen, Sprungpads, Tricks mit Kombos, Drohne als Verfolger, Geist der eigenen Bestzeit
 - Stimmungen: Tag, Sonnenuntergang, Nacht, Bernstein-Smog, Abenddämmerung
-- Sechs Drum-and-Bass-Tracks (174 BPM), komplett live im Browser synthetisiert: Liquid Skyline, Concrete Roller, Night Protocol, Amber Jungle, Dusk Atmos, Jump Up Run. Jedes Level hat seinen eigenen Track, das Lauftempo öffnet den Filter.
+- Sechs Liquid-/Ambient-Drum-and-Bass-Tracks (174 BPM), komplett live im Browser synthetisiert: Skyline Drift, Glass Rain, Amber Haze, Night Lights, Dusk Bloom, Weightless – warmes E-Piano, Flächen, Chor, Flötenmelodie, runder Sub-Bass, jazzige Akkorde mit sauberer Stimmführung. Jedes Level hat seinen eigenen Track.
 - Landungen kosten kein Tempo – egal aus welcher Höhe
 
 ## Technik

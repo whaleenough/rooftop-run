@@ -4,8 +4,12 @@
           o Kran-Orange, b Glas, pp Brüstung, gl Oberlicht, i unsichtbar (nur Kollision) */
 window.RR = window.RR || {};
 
+const PI=Math.PI, EAST=-PI/2, WEST=PI/2, SOUTH=PI, NORTH=0;   // Blickrichtungen (Norden = -z)
+const tower=(a,x1,x2,z1,z2,top,t='w')=>a.box(x1,x2,-400,top,z1,z2,t);
+const slab=(a,x1,x2,z1,z2,top,t='w')=>a.box(x1,x2,top-1,top,z1,z2,t);
+
 RR.LEVELS = [
- {name:'Erste Schritte',sub:'Alle Moves der Reihe nach',mood:'day',goal:[0,-3.3,-282],
+ {name:'Erste Schritte',sub:'Alle Moves der Reihe nach',mood:'day',goal:[54,-4.7,-362],
   cps:[
    {z:7,p:[0,0,3],hint:'Renn geradeaus, um Tempo aufzubauen – über das rote Hindernis kommst du automatisch'},
    {z:-39,p:[0,0,-42],hint:'Spring zur roten Wand links und halte W gedrückt: Wallrun'},
@@ -13,7 +17,10 @@ RR.LEVELS = [
    {z:-104,p:[0,3.4,-107],hint:'Im Sprint Shift: unter dem Rohr durchrutschen. Dann tief springen – Shift kurz vor der Landung zum Abrollen'},
    {z:-142,p:[0,-2,-145],hint:'Über die roten Säulen nach oben'},
    {z:-197,p:[0,0,-200],hint:'Spring ans rote Seil: Seilrutsche'},
-   {z:-250,p:[0,-4.6,-253],hint:'Schnapp dir das Paket!'}],
+   {z:-250,p:[0,-4.6,-253],hint:'Rechts abbiegen und über die Lücke'},
+   {p:[20,-4.6,-287],r:4,yaw:EAST,hint:'Die Wand hoch, dann links'},
+   {p:[54,-1.2,-312],r:4,yaw:NORTH,hint:'Großer Sprung in die Tiefe – Landungen kosten kein Tempo. Paket holen!'}],
+  path:[{p:[0,0,3]},{p:[0,0,-33.4],a:'jump'},{p:[-3.6,0,-50]},{p:[-3.8,0,-59.5],a:'wrL'},{p:[0,0,-90]},{p:[0,0,-103.2],a:'jump'},{p:[0,3.4,-112]},{p:[0,3.4,-116.5],a:'slide'},{p:[0,3.4,-123.5],a:'stand'},{p:[0,3.4,-135.4],a:'jump'},{p:[0,-2,-160]},{p:[0,-2,-175.5],a:'jump'},{p:[0,-1,-182.5]},{p:[0,-1,-183.7],a:'jump'},{p:[0,0,-190.5]},{p:[0,0,-191.7],a:'jump'},{p:[0,0,-200]},{p:[0,0,-207],a:'jump'},{p:[0,-4.6,-262]},{p:[2,-4.6,-287]},{p:[7.6,-4.6,-287],a:'jump'},{p:[30,-4.6,-287]},{p:[39.3,-4.6,-287],a:'jump'},{p:[48,-1.2,-287]},{p:[54,-1.2,-281]},{p:[54,-1.2,-295.6],a:'jump'},{p:[54,-1.2,-320]},{p:[54,-1.2,-329.6],a:'jump'},{p:[54,-6,-362]}],
   build(a){
    a.box(-7,7,-30,0,-34,6);a.box(-2.5,2.5,0,1,-16,-15,'r');
    a.box(-5,5,-30,0,-62,-39);
@@ -26,15 +33,23 @@ RR.LEVELS = [
    a.box(-8,8,-30,0,-216,-197);
    a.zip(0,3.6,-210,0,-2.6,-258);
    a.box(-8,8,-30,-4.6,-292,-250);
+   // Verlängerung: rechts, Wand hoch, links, großer Drop
+   a.box(14,40,-30,-4.6,-292,-282);a.box(24,25,-4.6,-3.6,-292,-282,'r');
+   a.box(40,60,-30,-1.2,-296,-278);a.box(39.94,40,-1.6,-1.2,-296,-278,'r',false);
+   a.box(50,58,-30,-1.2,-330,-302);
+   a.box(46,62,-40,-6,-370,-338);
   }},
- {name:'Kräne',sub:'Lange Lücken, Balkon-Trick, Doppel-Wallrun',mood:'sunset',goal:[0,-1.7,-288],
+ {name:'Kräne',sub:'Lange Lücken, Balkon-Trick, Doppel-Wallrun',mood:'sunset',goal:[-136,-10.7,-287],
   cps:[
    {z:7,p:[0,0,3],hint:'Lange Lücke voraus – bau volles Tempo auf'},
    {z:-38,p:[0,0,-41],hint:'Zu hoch zum Klettern: Wand hoch, Q (umdrehen), Leertaste auf den roten Balkon – dann zurück an die Wand springen'},
    {z:-60,p:[0,5,-64],hint:'Spring ans Seil – halt W gedrückt, dann nimmst du das Tempo mit'},
    {z:-132,p:[0,-3,-136],hint:'Tempo halten: wieder eine lange Lücke'},
    {z:-180,p:[0,-3,-184],hint:'Wallrun links, abspringen, Wallrun rechts'},
-   {z:-258,p:[0,-3,-262],hint:'Paket holen!'}],
+   {z:-258,p:[0,-3,-262],hint:'Links abbiegen und die Kante hoch'},
+   {p:[-25,-3,-287],r:4,yaw:WEST,hint:'Die Kante hoch, dann aufs Seil'},
+   {p:[-126,-12,-287],r:6,yaw:WEST,hint:'Paket holen!'}],
+  path:[{p:[0,0,3]},{p:[0,0,-29.6],a:'jump'},{p:[0,0,-50]},{p:[0,0,-59]},{p:[0,3,-55]},{p:[0,5,-64]},{p:[0,5,-75],a:'jump'},{p:[0,-3,-150]},{p:[0,-3,-171.2],a:'jump'},{p:[-1,-3,-200]},{p:[-1.6,-3,-209.5],a:'wrL'},{p:[-2.1,-3,-224],a:'wj'},{p:[2.1,-3,-248]},{p:[0,-3,-270]},{p:[-2,-3,-287]},{p:[-6.5,-3,-287],a:'jump'},{p:[-25,-3,-287]},{p:[-39.5,-3,-287],a:'jump'},{p:[-48,-0.6,-287]},{p:[-51.4,-0.6,-287],a:'jump'},{p:[-122,-12,-287]},{p:[-136,-12,-287]}],
   build(a){
    a.box(-7,7,-30,0,-30,6);
    a.box(-7,7,-30,0,-60,-38);
@@ -46,15 +61,23 @@ RR.LEVELS = [
    a.box(-3.5,-2.5,-30,6,-238,-208,'r');
    a.box(2.5,3.5,-30,6,-268,-234,'r');
    a.box(-7,7,-30,-3,-296,-262);
+   // Verlängerung: links, Kante hoch, langes Seil
+   a.box(-40,-13,-30,-3,-292,-282);
+   a.box(-56,-44,-30,-0.6,-300,-274);
+   a.zip(-52,2.9,-287,-122,-10,-287);
+   a.box(-146,-116,-30,-12,-300,-274);
   }},
- {name:'Verfolgt',sub:'Nachts – eine Drohne jagt dich',mood:'night',goal:[0,-6.7,-272],chaser:true,
+ {name:'Verfolgt',sub:'Nachts – eine Drohne jagt dich',mood:'night',goal:[70,-6.7,-305],chaser:true,
   cps:[
    {z:7,p:[0,0,3],hint:'Eine Sicherheitsdrohne ist hinter dir – lauf!'},
    {z:-48,p:[0,0,-51],hint:'Unter dem Rohr durchrutschen'},
    {z:-89,p:[0,-2,-92],hint:'Wall-Climb an der roten Kante'},
    {z:-116,p:[0,1.4,-119],hint:'Wallrun an der rechten Wand'},
    {z:-162,p:[0,1.4,-165],hint:'Ab aufs Seil – da hängst du sie ab'},
-   {z:-238,p:[0,-8,-241],hint:'Paket holen!'}],
+   {z:-238,p:[0,-8,-241],hint:'Rechts abbiegen – die Drohne ist noch da!'},
+   {p:[20,-8,-271],r:4,yaw:EAST,hint:'Rutschen, dann Wallrun links'},
+   {p:[70,-8,-290],r:4,yaw:NORTH,hint:'Paket holen!'}],
+  path:[{p:[0,0,3]},{p:[0,0,-41.6],a:'jump'},{p:[0,0,-58]},{p:[0,0,-62],a:'slide'},{p:[0,0,-67.5],a:'stand'},{p:[0,0,-81.6],a:'jump'},{p:[0,-2,-100]},{p:[0,-2,-115.3],a:'jump'},{p:[0,1.4,-125]},{p:[3.5,1.4,-140]},{p:[3.6,1.4,-145.4],a:'wrR'},{p:[2,1.4,-172]},{p:[0,1.4,-183.5],a:'jump'},{p:[0,-8,-245]},{p:[2,-8,-271]},{p:[7.5,-8,-271],a:'jump'},{p:[20,-8,-271]},{p:[23,-8,-271],a:'slide'},{p:[30,-8,-271],a:'stand'},{p:[43.6,-8,-274.2],a:'wrL'},{p:[64,-8,-273]},{p:[72,-8,-268]},{p:[70,-8,-276.6],a:'jump'},{p:[70,-8,-305]}],
   build(a){
    a.box(-8,8,-30,0,-42,6);a.box(-3,3,0,1,-16,-15,'r');a.box(-3,3,0,1,-31,-30,'r');
    a.box(-6,6,-30,0,-82,-48);a.pipe(-66,-64,1,2,0);
@@ -64,14 +87,22 @@ RR.LEVELS = [
    a.box(-6,6,-30,1.4,-190,-162);
    a.zip(0,5,-186,0,-6,-246);
    a.box(-8,8,-30,-8,-280,-238);
+   // Verlängerung: rechts, Rohr, Wallrun, links
+   a.box(14,44,-30,-8,-276,-266);a.box(26,28,-7,-6,-276,-266,'r');
+   a.box(40,64,-30,0,-284,-276);a.box(44,60,-7.5,-3.5,-276.06,-276,'r',false);
+   a.box(60,80,-30,-8,-276,-266);
+   a.box(66,74,-30,-8,-310,-282);
   }},
- {name:'Trick-Park',sub:'Sprungpads, große Drops, Salto-Kombos',mood:'day',goal:[0,-10.7,-252],
+ {name:'Trick-Park',sub:'Sprungpads, große Drops, Salto-Kombos',mood:'day',goal:[62,-17.7,-323],
   cps:[
    {z:7,p:[0,0,3],hint:'Mit Tempo aufs orange Sprungpad – in der Luft E, F, X oder V für Tricks'},
    {z:-36,p:[0,0,-40],hint:'Spring von der Kante: großer Drop – Zeit für eine Kombo'},
    {z:-80,p:[0,-8,-84],hint:'Sprungpad hoch aufs nächste Dach'},
    {z:-116,p:[0,-4,-120],hint:'Seilrutsche, mit Leertaste abspringen – und noch ein Trick'},
-   {z:-190,p:[0,-12,-194],hint:'Letztes Pad, dann das Paket holen'}],
+   {z:-190,p:[0,-12,-194],hint:'Übers Pad, dann geradeaus – Mega-Drop!'},
+   {p:[0,-22,-276],r:6,yaw:NORTH,hint:'Pad hoch aufs nächste Dach, dann rechts'},
+   {p:[22,-17.5,-325],r:4,yaw:EAST,hint:'Letztes Pad: Tricks, Tricks, Tricks – dann Paket holen'}],
+  path:[{p:[0,0,3]},{p:[0,0,-50]},{p:[0,0,-71.4],a:'jump'},{p:[0,-8,-90]},{p:[0,-4,-125]},{p:[0,-4,-143],a:'jump'},{p:[0,-12,-205]},{p:[0,-12,-259.4],a:'jump'},{p:[0,-22,-278]},{p:[0,-17.5,-310]},{p:[2,-17.5,-325]},{p:[7.6,-17.5,-325],a:'jump'},{p:[25,-17.5,-325]},{p:[62,-19,-323]}],
   build(a){
    a.box(-8,8,-30,0,-30,6);a.box(-2,2,0,0.3,-26,-22,'p');
    a.box(-8,8,-30,0,-72,-36);
@@ -79,30 +110,34 @@ RR.LEVELS = [
    a.box(-8,8,-30,-4,-150,-116);
    a.zip(0,-0.4,-146,0,-10,-200);
    a.box(-8,8,-30,-12,-260,-190);a.box(-2,2,-12,-11.7,-217,-213,'p');
+   // Verlängerung: Mega-Drop, Pad hoch, rechts, letztes Pad
+   a.box(-8,8,-40,-22,-300,-268);a.box(-2,2,-22,-21.7,-290,-286,'p');
+   a.box(-8,8,-40,-17.5,-330,-302);
+   a.box(14,40,-40,-17.5,-330,-320);a.box(33,37,-17.5,-17.2,-327,-323,'p');
+   a.box(48,70,-40,-19,-336,-310);
   }}
 ];
 
 
 /* ---------- Megacity-Level: abbiegen, Gassen, Zickzack, Schluchten, Spirale ---------- */
-const PI=Math.PI, EAST=-PI/2, WEST=PI/2, SOUTH=PI, NORTH=0;   // Blickrichtungen (Norden = -z)
-const tower=(a,x1,x2,z1,z2,top,t='w')=>a.box(x1,x2,-400,top,z1,z2,t);
-const slab=(a,x1,x2,z1,z2,top,t='w')=>a.box(x1,x2,top-1,top,z1,z2,t);
 RR.LEVELS.push(
- {name:'Gassen',sub:'Megacity: abbiegen, Wallrun in der Gasse, Zickzack über die Dächer',mood:'amber',goal:[200,-13.1,-168],traffic:true,
+ {name:'Gassen',sub:'Megacity: abbiegen, Wallrun in der Gasse, Zickzack über die Dächer',mood:'amber',goal:[280,-11.7,-270],traffic:true,
   cps:[
    {p:[0,0,4],yaw:NORTH,hint:'Über die Lücke, dann rechts in die Gasse abbiegen'},
    {p:[2,0,-36],r:5,yaw:EAST,hint:'Unter dem roten Rohr durchrutschen, dann Wallrun an der Wand links'},
    {p:[68,0,-36.5],r:4,yaw:EAST,hint:'Am Ende links abbiegen und auf die Brücke springen'},
    {p:[85,0,-58],r:3,yaw:NORTH,hint:'Zickzack: von Dach zu Dach nach links und rechts'},
    {p:[90,-1,-160],r:6,yaw:EAST,hint:'Rechts zur Seilrutsche – über die Schlucht'},
-   {p:[178,-14.4,-168],r:6,yaw:EAST,hint:'Paket holen!'}],
+   {p:[178,-14.4,-168],r:6,yaw:EAST,hint:'Links auf die Brücke'},
+   {p:[200,-14.4,-215],r:3,yaw:NORTH,hint:'Am Ende die Wand hoch'},
+   {p:[200,-11,-256],r:5,yaw:EAST,hint:'Rechts: seitlich von Dach zu Dach – Paket holen!'}],
   path:[
    {p:[0,0,4]},{p:[0,0,-22.5],a:'jump'},{p:[0,0,-35]},{p:[10.5,0,-36.5],a:'jump'},
    {p:[27,0,-36.5],a:'slide'},{p:[35,0,-36.5],a:'stand'},{p:[44.6,0,-38.2],a:'wrL'},{p:[66,0,-38]},
    {p:[85,0,-29.5]},{p:[85,0,-39.6],a:'jump'},{p:[85,0,-60]},{p:[85,0,-99.4],a:'jump'},
    {p:[79,0.5,-108]},{p:[82.4,0.5,-111.4],a:'jump'},{p:[91,1,-119]},{p:[87.6,1,-122.4],a:'jump'},
    {p:[79,1.5,-130]},{p:[82.4,1.5,-133.4],a:'jump'},{p:[91,1,-141]},{p:[91,1,-144.6],a:'jump'},
-   {p:[90,-1,-160]},{p:[95,-1,-168]},{p:[104,-1,-168],a:'jump'},{p:[185,-14.4,-168]},{p:[200,-14.4,-168]}],
+   {p:[90,-1,-160]},{p:[95,-1,-168]},{p:[104,-1,-168],a:'jump'},{p:[185,-14.4,-168]},{p:[200,-14.4,-172]},{p:[200,-14.4,-184.6],a:'jump'},{p:[200,-14.4,-210]},{p:[200,-14.4,-239.3],a:'jump'},{p:[200,-11,-250]},{p:[204,-11,-262]},{p:[209.4,-11,-262],a:'jump'},{p:[219,-11,-262]},{p:[221.4,-11,-265.6],a:'jump'},{p:[229,-11,-272]},{p:[231.4,-11,-268.4],a:'jump'},{p:[239,-11,-262]},{p:[241.4,-11,-265.6],a:'jump'},{p:[249,-11,-272]},{p:[251.6,-11,-270],a:'jump'},{p:[265,-13,-270]},{p:[280,-13,-270]}],
   build(a){
    tower(a,-5,5,-24,8,0);
    tower(a,-5,12,-44,-29,0);
@@ -114,25 +149,32 @@ RR.LEVELS.push(
    tower(a,62,90,-40,-28,0);                   // Sims D, am Ende breiter zum Abbiegen
    slab(a,82,88,-100,-46,0);                   // Brücke E
    tower(a,20,75,-148,-50,260);tower(a,95,150,-146,-50,200);
-   tower(a,75,83,-112,-104,0.5);tower(a,87,95,-123,-115,1);tower(a,75,83,-134,-126,1.5);tower(a,87,95,-145,-137,1);
+   tower(a,75,85,-113,-103.5,0.5);tower(a,87,95,-123,-115,1);tower(a,75,83,-134,-126,1.5);tower(a,87,95,-145,-137,1);
    tower(a,70,110,-185,-151,-1);
    a.zip(106,2.6,-168,178,-12.4,-168);
    tower(a,170,210,-185,-151,-14.4);
+   // Verlängerung: Brücke zwischen Riesentürmen, Wand hoch, seitliche Dachsprünge
+   slab(a,196,204,-240,-191,-14.4);tower(a,150,190,-260,-195,200);tower(a,210,260,-235,-195,180);
+   tower(a,190,210,-280,-240,-11);a.box(190,210,-11.4,-11,-240,-239.94,'r',false);
+   tower(a,216,222,-266,-258,-11);tower(a,226,232,-276,-268,-11);tower(a,236,242,-266,-258,-11);tower(a,246,252,-276,-268,-11);
+   tower(a,258,290,-290,-250,-13);
   }},
- {name:'Schlucht',sub:'Zwischen zwei Riesenwänden: Wallrun, Wall-Jump, Balkone links und rechts',mood:'dusk',goal:[-165,-10.6,-130],traffic:true,
+ {name:'Schlucht',sub:'Zwischen zwei Riesenwänden: Wallrun, Wall-Jump, Balkone links und rechts',mood:'dusk',goal:[-305,-18.7,-275],traffic:true,
   cps:[
    {p:[0,0,3],yaw:NORTH,hint:'Wallrun an der rechten Wand – dann mit Leertaste nach links auf den Balkon springen'},
    {p:[-2,0.5,-41],r:3,yaw:NORTH,hint:'Balkone im Zickzack: rechts, links'},
    {p:[-2,1.5,-71],r:3,yaw:NORTH,hint:'Unter dem roten Träger durchrutschen, dann die Wand hoch'},
    {p:[0,4.5,-100],r:5,yaw:NORTH,hint:'Am Ende links durch die Öffnung in der Wand'},
    {p:[-30,4.5,-130],r:4,yaw:WEST,hint:'Ab aufs Seil – hinaus aus der Schlucht'},
-   {p:[-150,-11.9,-130],r:6,yaw:WEST,hint:'Paket holen!'}],
+   {p:[-150,-11.9,-130],r:6,yaw:WEST,hint:'Rechts in die zweite Schlucht'},
+   {p:[-158,-11.9,-172],r:3,yaw:NORTH,hint:'Wallrun rechts, dann die Wand hoch'},
+   {p:[-158,-8.5,-262],r:5,yaw:WEST,hint:'Links und ab aufs Seil – Paket holen!'}],
   path:[
    {p:[0,0,3]},{p:[4.8,0,-19],a:'wrR'},{p:[6.3,0,-31],a:'wj'},{p:[-1,0.5,-41]},{p:[1.5,0.5,-45.5],a:'jump'},
    {p:[3,1,-56]},{p:[0.5,1,-60.5],a:'jump'},{p:[-2,1.5,-71]},{p:[-1,1.5,-75.5],a:'jump'},
    {p:[0,1,-82.6],a:'slide'},{p:[0,1,-86.6],a:'stand'},{p:[0,1,-91.3],a:'jump'},
    {p:[0,4.5,-100]},{p:[0,4.5,-128]},{p:[-40,4.5,-130]},{p:[-66.3,4.5,-130],a:'jump'},
-   {p:[-150,-11.9,-130]},{p:[-165,-11.9,-130]}],
+   {p:[-150,-11.9,-130]},{p:[-158,-11.9,-140]},{p:[-158,-11.9,-150.6],a:'jump'},{p:[-158,-11.9,-172]},{p:[-154.8,-11.9,-190]},{p:[-154.8,-11.9,-199.5],a:'wrR'},{p:[-153.5,-11.9,-226]},{p:[-158,-11.9,-240]},{p:[-158,-11.9,-249.3],a:'jump'},{p:[-158,-8.5,-262]},{p:[-160,-8.5,-275]},{p:[-165.4,-8.5,-275],a:'jump'},{p:[-190,-8.5,-275]},{p:[-214.5,-8.5,-275],a:'jump'},{p:[-290,-20,-275]},{p:[-305,-20,-275]}],
   build(a){
    tower(a,-40,-7,-122,10,300);tower(a,-40,-7,-320,-138,300);tower(a,7,40,-320,10,300);
    tower(a,-7,7,-20,6,0);
@@ -143,8 +185,16 @@ RR.LEVELS.push(
    slab(a,-70,-7,-136,-124,4.5);
    a.zip(-68,7.6,-130,-150,-9.9,-130);
    tower(a,-175,-140,-150,-110,-11.9);
+   // Verlängerung: zweite Schlucht, Wallrun rechts, Wand hoch, links aufs Seil
+   slab(a,-162,-154,-200,-156,-11.9);tower(a,-200,-166,-260,-156,250);tower(a,-150,-120,-260,-156,250);
+   tower(a,-153,-152,-230,-198,-5,'r');
+   slab(a,-162,-153,-250,-216,-11.9);
+   tower(a,-166,-150,-300,-250,-8.5);a.box(-166,-150,-8.9,-8.5,-250,-249.94,'r',false);
+   slab(a,-220,-172,-280,-270,-8.5);
+   a.zip(-216,-5,-275,-290,-18,-275);
+   tower(a,-320,-280,-295,-255,-20);
   }},
- {name:'Hochbahn',sub:'Nachts, mit Drohne: links, links, rechts – nicht langsamer werden',mood:'night',goal:[-100,-6.7,81],chaser:true,traffic:true,
+ {name:'Hochbahn',sub:'Nachts, mit Drohne: links, links, rechts – nicht langsamer werden',mood:'night',goal:[-182,-12.7,15],chaser:true,traffic:true,
   cps:[
    {p:[0,0,3],yaw:NORTH,hint:'Die Drohne kommt – lauf!'},
    {p:[0,0,-45],r:5,yaw:NORTH,hint:'Am Ende links abbiegen'},
@@ -152,12 +202,14 @@ RR.LEVELS.push(
    {p:[-48,0,-50],r:3,yaw:SOUTH,hint:'Die Wand hoch und aufs Seil'},
    {p:[-48,3.4,-5],r:4,yaw:SOUTH,hint:'Spring ans Seil'},
    {p:[-48,-8,72],r:6,yaw:SOUTH,hint:'Rechts abbiegen – Wallrun links über die Lücke'},
-   {p:[-95,-8,81],r:6,yaw:WEST,hint:'Paket holen!'}],
+   {p:[-95,-8,81],r:6,yaw:WEST,hint:'Rechts abbiegen'},
+   {p:[-100,-8,60],r:3,yaw:NORTH,hint:'Rutschen, dann die Wand hoch'},
+   {p:[-100,-4.6,22],r:4,yaw:WEST,hint:'Links aufs Seil – entkomm der Drohne!'}],
   path:[
    {p:[0,0,3]},{p:[0,0,-29.5],a:'jump'},{p:[0,0,-54]},{p:[-5.5,0,-55],a:'jump'},
    {p:[-20,0,-55],a:'slide'},{p:[-28,0,-55],a:'stand'},{p:[-39.5,0,-54],a:'jump'},
    {p:[-48,0,-50]},{p:[-48,0,-21],a:'jump'},{p:[-48,3.4,-10]},{p:[-48,3.4,5.5],a:'jump'},
-   {p:[-48,-8,68]},{p:[-48,-8,86.4]},{p:[-55.4,-8,86.6],a:'wrL'},{p:[-80,-8,84]},{p:[-100,-8,81]}],
+   {p:[-48,-8,68]},{p:[-48,-8,86.4]},{p:[-55.4,-8,86.6],a:'wrL'},{p:[-80,-8,84]},{p:[-100,-8,84]},{p:[-100,-8,74.6],a:'jump'},{p:[-100,-8,62]},{p:[-100,-8,53],a:'slide'},{p:[-100,-8,46],a:'stand'},{p:[-100,-8,30.7],a:'jump'},{p:[-100,-4.6,24]},{p:[-100,-4.6,15]},{p:[-103.4,-4.6,15],a:'jump'},{p:[-170,-14,15]},{p:[-182,-14,15]}],
   build(a){
    tower(a,-6,6,-30,6,0);a.box(-3,3,0,1,-15,-14,'r');
    tower(a,-6,6,-60,-36,0);
@@ -168,20 +220,27 @@ RR.LEVELS.push(
    tower(a,-56,-40,62,100,-8);
    tower(a,-76,-50,88,96,20);a.box(-72,-56,-7.5,-3.5,87.94,88,'r',false);
    tower(a,-110,-72,74,88,-8);
+   // Verlängerung: rechts, Rohr, Wand hoch, links aufs Seil
+   tower(a,-104,-96,30,68,-8);a.box(-104,-96,-7,-6,48,50,'r');
+   tower(a,-106,-94,0,30,-4.6);a.box(-106,-94,-5,-4.6,29.94,30,'r',false);
+   a.zip(-104,-1.2,15,-170,-12,15);
+   tower(a,-190,-160,0,30,-14);
   }},
- {name:'Abstieg',sub:'Spirale um einen Riesenturm – rechts, rechts, rechts und abwärts',mood:'day',goal:[-23.5,-20.7,-135],traffic:true,
+ {name:'Abstieg',sub:'Spirale um einen Riesenturm – rechts, rechts, rechts und abwärts',mood:'day',goal:[-200,-38.7,-133],traffic:true,
   cps:[
    {p:[-16,0,-17.5],yaw:EAST,hint:'Um den Turm herum: am Ende rechts und runterspringen'},
    {p:[17.5,-2,0],r:4,yaw:SOUTH,hint:'Wieder rechts und runter'},
    {p:[4,-4,17.5],r:4,yaw:WEST,hint:'Wallrun rechts am Turm entlang'},
    {p:[-26,-4,17.5],r:3,yaw:NORTH,hint:'Rechts und runter auf den Steg'},
    {p:[-23.5,-6,-5],r:4,yaw:NORTH,hint:'Seilrutsche in die Tiefe'},
-   {p:[-23.5,-22,-112],r:6,yaw:NORTH,hint:'Paket holen!'}],
+   {p:[-23.5,-22,-112],r:6,yaw:NORTH,hint:'Links abbiegen'},
+   {p:[-50,-22,-134],r:4,yaw:WEST,hint:'Über die Hindernisse, dann Wallrun links'},
+   {p:[-104,-22,-133],r:4,yaw:WEST,hint:'Seilrutsche in den Abgrund – Paket holen!'}],
   path:[
    {p:[-16,0,-17.5]},{p:[19.5,0,-20.3]},{p:[19.5,0,-14.6],a:'jump'},{p:[18.5,-2,-4]},
    {p:[18.5,-2,12]},{p:[22.5,-2,18.5]},{p:[14.6,-2,18],a:'jump'},{p:[6,-4,17.6]},{p:[-5.6,-4,15.6],a:'wrR'},
    {p:[-25,-4,20.3]},{p:[-25,-4,14.6],a:'jump'},{p:[-23.5,-6,4]},{p:[-23.5,-6,-34],a:'jump'},
-   {p:[-23.5,-22,-112]},{p:[-23.5,-22,-135]}],
+   {p:[-23.5,-22,-112]},{p:[-23.5,-22,-125]},{p:[-28,-22,-134]},{p:[-35.4,-22,-134],a:'jump'},{p:[-50,-22,-134]},{p:[-70,-22,-131.2]},{p:[-79.4,-22,-130.8],a:'wrL'},{p:[-98,-22,-128.6]},{p:[-104,-22,-133]},{p:[-111,-22,-133],a:'jump'},{p:[-190,-40,-133]},{p:[-200,-40,-133]}],
   build(a){
    tower(a,-14,14,-14,14,300);
    slab(a,-20,24,-21,-14,0);
@@ -191,6 +250,12 @@ RR.LEVELS.push(
    slab(a,-27,-20,-40,10,-6);
    a.zip(-23.5,-2,-36,-23.5,-20,-110);
    tower(a,-36,-11,-145,-104,-22);
+   // Verlängerung: links, Hindernisse, Wallrun, Seil in den Abgrund
+   tower(a,-80,-42,-138,-130,-22);a.box(-58,-57,-22,-21,-138,-130,'r');a.box(-68,-67,-22,-21,-138,-130,'r');
+   tower(a,-100,-76,-128,-124,-12,'r');
+   tower(a,-116,-96,-140,-126,-22);
+   a.zip(-112,-18.6,-133,-190,-38,-133);
+   tower(a,-210,-180,-150,-115,-40);
   }}
 );
 

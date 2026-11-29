@@ -1,55 +1,63 @@
 /* Rooftop Run – Audio: alles live synthetisiert (Web Audio), keine Dateien.
-   Soundtrack: sechs Drum-and-Bass-Tracks (174 BPM), jeder mit Intro, Main, Break, Drop.
-   Sauberer Mix: getrennte Busse für Drums, Bass, Keys, Lead; Sidechain-Ducking auf die Kick.
-   Das Lauftempo öffnet einen Filter (im Stand dumpf, bei Vollgas offen) – es kommen keine Ebenen dazu.
-   Effekte: Schritte, Wind, Sprung, Landung, Seil, Tricks – bewusst leise gemischt. */
+   Soundtrack: sechs Liquid-/Ambient-Drum-and-Bass-Tracks (174 BPM).
+   Warmes E-Piano, weiche Flächen, Chor, sanfte Plucks, Flötenmelodie, runder Sub-Bass mit Gleiten.
+   Jazzige Akkorde (Nonen, Septimen) mit automatischer Stimmführung: jede Stimme wandert zum nächstgelegenen Ton.
+   Aufbau: Intro, A, B (Melodie), Break (ohne Drums), C (alles), dann wieder A – 16-taktige Progressionen.
+   Das Lauftempo öffnet nur einen Filter auf den Drums. Effekte sind bewusst leise gemischt. */
 (function(){
 const RR = window.RR = window.RR || {};
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-const S=60/174/4;                 // ein Sechzehntel bei 174 BPM
+const S=60/174/4;
 const hz=m=>440*Math.pow(2,(m-69)/12);
-const M7=[0,3,7,10],MAJ7=[0,4,7,11],M9=[0,3,7,10,14],MAJ9=[0,4,7,11,14],SIX9=[0,4,7,9,14],MIN=[0,3,7],MAJ=[0,4,7],DOM7=[0,4,7,10];
+const Q={m9:[0,3,7,10,14],maj9:[0,4,7,11,14],six9:[0,4,7,9,14],sus7:[0,5,7,10,14],m7:[0,3,7,10],m11:[0,3,7,10,14,17],maj7:[0,4,7,11]};
 
 /* ---------- Die Tracks ---------- */
 const TRACKS=[
- {name:'Liquid Skyline', root:50, chords:[[0,M9],[-4,MAJ9],[3,MAJ9],[-2,SIX9]],
-  drums:{k:[0,10],s:[4,12],g:[7,15],h:'off16',ride:false}, bass:'sub', keys:'rhodes', lead:'soft', swing:0.0},
- {name:'Concrete Roller', root:52, chords:[[0,M7],[0,M7],[-4,MAJ7],[-2,SIX9]],
-  drums:{k:[0,10,13],s:[4,12],g:[9],h:'16',ride:true}, bass:'roller', keys:'blip', lead:null, swing:0.04},
- {name:'Night Protocol', root:42, chords:[[0,MIN],[1,MAJ],[0,MIN],[-2,MAJ]],
-  drums:{k:[0,10],s:[4,12],g:[14],h:'8',ride:false}, bass:'neuro', keys:'stab', lead:'siren', swing:0.0},
- {name:'Amber Jungle', root:57, chords:[[0,M7],[5,M7],[0,M7],[-2,DOM7]],
-  drums:{k:[0,2,10,11],s:[4,12],g:[7,9,13,15],h:'off8',ride:true}, bass:'sub', keys:'skank', lead:null, swing:0.06},
- {name:'Dusk Atmos', root:49, chords:[[0,M9],[-4,MAJ9],[-7,MAJ9],[-2,SIX9]],
-  drums:{k:[0,10],s:[4,12],g:[6,15],h:'off16',ride:true}, bass:'reese', keys:'pad', lead:'soft', swing:0.0},
- {name:'Jump Up Run', root:55, chords:[[0,MIN],[0,MIN],[3,MAJ],[5,MIN]],
-  drums:{k:[0,10],s:[4,12],g:[],h:'8',ride:false}, bass:'wobble', keys:'stab', lead:'bounce', swing:0.0}
+ {name:'Skyline Drift', prog:[[38,'m9'],[34,'maj9'],[43,'m9'],[45,'sus7'],[38,'m9'],[41,'maj9'],[36,'six9'],[45,'sus7']], keys:'rhodes', arp:'up',   lead:true,  choir:true},
+ {name:'Glass Rain',    prog:[[40,'maj9'],[37,'m9'],[45,'maj9'],[47,'sus7'],[44,'m7'],[37,'m9'],[45,'maj9'],[47,'six9']], keys:'pad',    arp:'rain', lead:true,  choir:true},
+ {name:'Amber Haze',    prog:[[41,'maj9'],[45,'m9'],[38,'m9'],[46,'maj9'],[43,'m9'],[36,'sus7'],[41,'maj9'],[46,'maj9']], keys:'rhodes', arp:'wave', lead:true,  choir:false},
+ {name:'Night Lights',  prog:[[37,'m9'],[45,'maj9'],[42,'m9'],[44,'sus7'],[37,'m11'],[40,'maj9'],[47,'six9'],[45,'maj7']], keys:'rhodes', arp:'rain', lead:true,  choir:true},
+ {name:'Dusk Bloom',    prog:[[44,'maj9'],[41,'m9'],[37,'maj9'],[39,'sus7'],[36,'m9'],[41,'m9'],[37,'maj9'],[39,'six9']], keys:'pad',    arp:'up',   lead:true,  choir:true},
+ {name:'Weightless',    prog:[[43,'maj9'],[40,'m9'],[36,'maj9'],[38,'six9'],[47,'m9'],[40,'m9'],[36,'maj9'],[45,'m9']], keys:'rhodes', arp:'wave', lead:true,  choir:true}
 ];
-const LEVEL_TRACK=[0,1,2,5,3,4,2,0];
-const SECTIONS=[['intro',8],['A',16],['break',8],['B',16]];
+const LEVEL_TRACK=[0,4,3,5,2,1,3,5];
+const SECTIONS=[['intro',8],['A',16],['B',16],['break',8],['C',16]];
+
+/* Stimmführung: Leittöne zuerst (Terz, Septime, None, Quinte), jede Stimme zum nächsten Ton */
+function voiceLead(prev,root,ints,n=4,lo=53,hi=74){
+  const order=[...ints].sort((a,b)=>{const pr=x=>[3,4,5].includes(x%12)?0:[10,11,9].includes(x%12)?1:x%12===2?2:x===7?3:x===0?5:4;return pr(a)-pr(b)});
+  const used=new Set(),out=[];
+  const refs=prev&&prev.length?prev:[57,62,66,69];
+  for(let k=0;k<n&&k<order.length;k++){
+    const pc=(root+order[k])%12,ref=refs[k%refs.length];let best=null;
+    for(let m=lo;m<=hi;m++)if(m%12===pc&&!used.has(m)&&(best===null||Math.abs(m-ref)<Math.abs(best-ref)))best=m;
+    if(best!==null){used.add(best);out.push(best)}
+  }
+  return out.sort((a,b)=>a-b);
+}
 
 function makeEngine(ac){
   const E={ac};
   const now=()=>ac.currentTime;
-  const comp=ac.createDynamicsCompressor();comp.threshold.value=-12;comp.ratio.value=3;comp.attack.value=0.004;comp.release.value=0.15;
+  const comp=ac.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=2.5;comp.attack.value=0.01;comp.release.value=0.25;
   const master=ac.createGain();master.gain.value=0.85;master.connect(comp);comp.connect(ac.destination);
   const music=ac.createGain();music.gain.value=0.55;
   const musicLP=ac.createBiquadFilter();musicLP.type='lowpass';musicLP.frequency.value=20000;
   const trackG=ac.createGain();music.connect(trackG);trackG.connect(musicLP);musicLP.connect(master);
   const sfx=ac.createGain();sfx.gain.value=0.8;sfx.connect(master);
-  // Musik-Busse
   const bus=(g,dest)=>{const n=ac.createGain();n.gain.value=g;n.connect(dest);return n};
-  const drumLP=ac.createBiquadFilter();drumLP.type='lowpass';drumLP.frequency.value=20000;drumLP.Q.value=0.5;drumLP.connect(music);
-  const drums=bus(0.85,drumLP), bass=bus(0.7,music), keysDuck=bus(1,music), keys=bus(0.38,keysDuck), lead=bus(0.22,keysDuck);
-  // kurzer Hall nur für Keys und Lead
-  const len=Math.floor(ac.sampleRate*1.8),ir=ac.createBuffer(2,len,ac.sampleRate);
-  for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)}
-  const verb=ac.createConvolver();verb.buffer=ir;const verbOut=bus(0.35,music);verb.connect(verbOut);
-  const keysVerb=bus(0.5,verb), sfxVerb=bus(0.25,verb);
+  const drumLP=ac.createBiquadFilter();drumLP.type='lowpass';drumLP.frequency.value=18000;drumLP.Q.value=0.4;drumLP.connect(music);
+  const drums=bus(0.7,drumLP), bass=bus(0.42,music), duck=bus(1,music), keys=bus(1.1,duck), pads=bus(0.95,duck), lead=bus(0.8,duck), air=bus(0.6,duck);
+  // großer, weicher Hall
+  const len=Math.floor(ac.sampleRate*3.4),ir=ac.createBuffer(2,len,ac.sampleRate);
+  for(let c=0;c<2;c++){const d=ir.getChannelData(c);let lp=0;for(let i=0;i<len;i++){lp=lp*0.7+(Math.random()*2-1)*0.3;d[i]=lp*Math.pow(1-i/len,2.2)}}
+  const verb=ac.createConvolver();verb.buffer=ir;const verbOut=bus(0.55,music);verb.connect(verbOut);
+  const keysVerb=bus(0.6,verb), sfxVerb=bus(0.25,verb), drumVerb=bus(0.12,verb);
+  // Echo (punktierte Achtel) mit gefiltertem Feedback
+  const dl=ac.createDelay(1);dl.delayTime.value=S*3;const fb=ac.createGain();fb.gain.value=0.33;const dlf=ac.createBiquadFilter();dlf.type='lowpass';dlf.frequency.value=2400;
+  dl.connect(dlf);dlf.connect(fb);fb.connect(dl);const dlOut=bus(0.4,duck);dlf.connect(dlOut);dlf.connect(keysVerb);
   const nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);{const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
   const noiseSrc=(t,dur)=>{const s=ac.createBufferSource();s.buffer=nb;s.loop=true;s.start(t,Math.random()*1.5);if(dur)s.stop(t+dur+0.05);return s};
-  const shaper=ac.createWaveShaper();{const c=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/512-1;c[i]=Math.tanh(x*2.6)}shaper.curve=c}
-  const bassDrive=bus(1,bass);shaper.connect(bassDrive);
   E.buses={master,music,musicLP,sfx};
 
   function env(g,t,a,peak,d){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+d)}
@@ -62,103 +70,140 @@ function makeEngine(ac){
   function burst(dur,ftype,f0,f1,q,gain,dest,t,att=0.003){
     t=t||now();const s=noiseSrc(t,dur),f=ac.createBiquadFilter(),g=ac.createGain();f.type=ftype;f.Q.value=q;
     f.frequency.setValueAtTime(f0,t);if(f1!==f0)f.frequency.exponentialRampToValueAtTime(f1,t+dur);
-    env(g,t,att,gain,dur);s.connect(f);f.connect(g);g.connect(dest);
+    env(g,t,att,gain,dur);s.connect(f);f.connect(g);g.connect(dest);return g;
   }
 
-  /* ---------- Drums ---------- */
-  function kick(t,v=1){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(180,t);o.frequency.exponentialRampToValueAtTime(46,t+0.12);env(g,t,0.002,0.9*v,0.32);o.connect(g);g.connect(drums);o.start(t);o.stop(t+0.4);
-    burst(0.012,'highpass',3000,3000,0.7,0.25*v,drums,t,0.001);
-    keysDuck.gain.cancelScheduledValues(t);keysDuck.gain.setValueAtTime(0.45,t);keysDuck.gain.linearRampToValueAtTime(1,t+0.22);}
-  function snare(t,v=1){tone('triangle',240,170,0.08,0.35*v,drums,t);burst(0.17,'bandpass',2100,1500,0.8,0.45*v,drums,t);burst(0.06,'highpass',6500,6500,0.7,0.18*v,drums,t)}
-  function hat(t,v=1,open=false){burst(open?0.14:0.03,'highpass',9000,9000,0.7,0.12*v,drums,t,0.001)}
-  function ride(t,v=1){burst(0.25,'bandpass',7000,6000,3,0.05*v,drums,t,0.001)}
-  function crash(t){burst(1.4,'highpass',4500,3000,0.6,0.16,drums,t,0.001)}
-  function riser(t,dur){burst(dur,'bandpass',400,8000,2.5,0.09,music,t,dur*0.95)}
+  /* ---------- weiche Drums ---------- */
+  function kick(t,v=1){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(52,t+0.09);env(g,t,0.003,0.7*v,0.24);o.connect(g);g.connect(drums);o.start(t);o.stop(t+0.38);
+    burst(0.01,'lowpass',2200,2200,0.7,0.12*v,drums,t,0.001);
+    duck.gain.cancelScheduledValues(t);duck.gain.setValueAtTime(0.6,t);duck.gain.linearRampToValueAtTime(1,t+0.25);}
+  function snare(t,v=1){tone('sine',195,170,0.1,0.22*v,drums,t);
+    const s=noiseSrc(t,0.2),bp=ac.createBiquadFilter(),lp=ac.createBiquadFilter(),g=ac.createGain();bp.type='bandpass';bp.frequency.value=1700;bp.Q.value=0.6;lp.type='lowpass';lp.frequency.value=6000;
+    env(g,t,0.002,0.3*v,0.17);s.connect(bp);bp.connect(lp);lp.connect(g);g.connect(drums);if(v>0.5)g.connect(drumVerb)}
+  function shaker(t,v){const s=noiseSrc(t,0.05),bp=ac.createBiquadFilter(),lp=ac.createBiquadFilter(),g=ac.createGain();bp.type='bandpass';bp.frequency.value=7500;bp.Q.value=1.1;lp.type='lowpass';lp.frequency.value=10500;
+    g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.09*v,t+0.008);g.gain.exponentialRampToValueAtTime(0.0001,t+0.045);s.connect(bp);bp.connect(lp);lp.connect(g);g.connect(drums)}
+  function swell(t,dur){const s=noiseSrc(t,dur),f=ac.createBiquadFilter(),g=ac.createGain();f.type='bandpass';f.Q.value=1.5;f.frequency.setValueAtTime(300,t);f.frequency.exponentialRampToValueAtTime(5000,t+dur);
+    g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.05,t+dur*0.95);g.gain.linearRampToValueAtTime(0.0001,t+dur+0.05);s.connect(f);f.connect(g);g.connect(air);g.connect(keysVerb)}
 
-  /* ---------- Bass ---------- */
-  function bassNote(style,t,m,dur,I){
-    const end=t+dur+0.03;
-    const sub=ac.createGain();sub.gain.setValueAtTime(0.0001,t);sub.gain.exponentialRampToValueAtTime(0.5,t+0.01);sub.gain.setValueAtTime(0.5,t+dur-0.03);sub.gain.exponentialRampToValueAtTime(0.0001,end);sub.connect(bass);
-    osc('sine',hz(m),t,end,sub);
-    if(style==='sub')return;
-    const f=ac.createBiquadFilter();f.type='lowpass';const g=ac.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.22,t+0.01);g.gain.setValueAtTime(0.22,t+dur-0.03);g.gain.exponentialRampToValueAtTime(0.0001,end);
-    f.connect(g);
-    if(style==='roller'){f.Q.value=5;f.frequency.setValueAtTime(300+I*900,t);f.frequency.exponentialRampToValueAtTime(140,t+dur);g.connect(bass);osc('sawtooth',hz(m+12),t,end,f)}
-    else if(style==='reese'){f.Q.value=2;f.frequency.setValueAtTime(250,t);f.frequency.linearRampToValueAtTime(500+I*700,t+dur*0.5);f.frequency.linearRampToValueAtTime(260,t+dur);g.connect(bass);for(const d of [-16,0,15])osc('sawtooth',hz(m+12),t,end,f,d)}
-    else if(style==='neuro'){f.Q.value=7;for(let k=0;k*S*2<dur;k++){const tt=t+k*S*2;f.frequency.setValueAtTime(k%2?220:700+I*1100,tt);f.frequency.exponentialRampToValueAtTime(k%2?600:180,tt+S*2)}g.connect(shaper);for(const d of [-10,10])osc('sawtooth',hz(m+12),t,end,f,d)}
-    else if(style==='wobble'){f.Q.value=8;for(let k=0;k*S*3<dur;k++){const tt=t+k*S*3;f.frequency.setValueAtTime(160,tt);f.frequency.linearRampToValueAtTime(900+I*900,tt+S*1.5);f.frequency.linearRampToValueAtTime(160,tt+S*3)}g.connect(shaper);osc('square',hz(m+12),t,end,f)}
+  /* ---------- runder Sub-Bass mit Gleiten (ein durchgehender Oszillator) ---------- */
+  const subO=ac.createOscillator(),subG=ac.createGain(),harmO=ac.createOscillator(),harmF=ac.createBiquadFilter(),harmG=ac.createGain();
+  subO.type='sine';subG.gain.value=0;subO.connect(subG);subG.connect(bass);
+  harmO.type='triangle';harmF.type='lowpass';harmF.frequency.value=380;harmG.gain.value=0;harmO.connect(harmF);harmF.connect(harmG);harmG.connect(bass);
+  subO.start();harmO.start();
+  function subNote(t,m,dur,v=1){
+    const f=hz(m);subO.frequency.setTargetAtTime(f,t,0.025);harmO.frequency.setTargetAtTime(f*2,t,0.025);
+    subG.gain.setTargetAtTime(0.55*v,t,0.012);subG.gain.setTargetAtTime(0.0001,t+dur-0.03,0.03);
+    harmG.gain.setTargetAtTime(0.2*v,t,0.012);harmG.gain.setTargetAtTime(0.0001,t+dur-0.03,0.03);
   }
-  const BASS_PATTERN={sub:[[0,6],[10,4]],reese:[[0,8],[8,8]],roller:[[0,2],[3,2],[6,2],[8,2],[11,2],[14,2]],neuro:[[0,4],[6,2],[10,6]],wobble:[[0,6],[8,3],[12,4]]};
-  const BASS_OFF={roller:[0,12,0,7,0,12],neuro:[0,0,1],wobble:[0,0,12]};
 
-  /* ---------- Keys / Lead ---------- */
-  function epiano(m,t,dur,v){const g=ac.createGain();env(g,t,0.006,0.16*v,dur);g.connect(keys);g.connect(keysVerb);osc('sine',hz(m),t,t+dur+0.1,g);const g2=ac.createGain();env(g2,t,0.003,0.05*v,dur*0.3);g2.connect(keys);osc('sine',hz(m)*3,t,t+dur*0.4,g2)}
-  function padChord(notes,t,dur,cut){const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=cut;const g=ac.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(0.06,t+0.5);g.gain.setValueAtTime(0.06,t+dur-0.3);g.gain.linearRampToValueAtTime(0.0001,t+dur);f.connect(g);g.connect(keys);g.connect(keysVerb);for(const n of notes)for(const d of [-7,7])osc('sawtooth',hz(n),t,t+dur+0.05,f,d)}
-  function stab(notes,t,v,cut){const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(cut,t);f.frequency.exponentialRampToValueAtTime(400,t+0.15);const g=ac.createGain();env(g,t,0.003,0.12*v,0.16);f.connect(g);g.connect(keys);g.connect(keysVerb);for(const n of notes)osc('sawtooth',hz(n),t,t+0.22,f)}
-  function blip(m,t,v){const g=ac.createGain();env(g,t,0.002,0.09*v,0.09);g.connect(keys);g.connect(keysVerb);osc('triangle',hz(m),t,t+0.12,g)}
-  function leadNote(kind,m,t,dur){
-    const g=ac.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.18,t+0.02);g.gain.setValueAtTime(0.18,t+dur*0.7);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);g.connect(lead);g.connect(keysVerb);
-    if(kind==='soft'){const o=osc('sine',hz(m),t,t+dur+0.05,g);const l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=5.5;lg.gain.value=6;l.connect(lg);lg.connect(o.detune);l.start(t);l.stop(t+dur)}
-    else if(kind==='siren'){const o=osc('sawtooth',hz(m),t,t+dur+0.05,g);o.frequency.setValueAtTime(hz(m),t);o.frequency.linearRampToValueAtTime(hz(m+1),t+dur);g.gain.value*=0.5}
-    else{osc('square',hz(m),t,t+dur+0.05,g)}
+  /* ---------- Tasten, Flächen, Chor, Plucks, Melodie ---------- */
+  function rhodes(m,t,dur,v){
+    const g=ac.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.14*v,t+0.006);g.gain.exponentialRampToValueAtTime(0.05*v,t+0.35);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    const trem=ac.createGain();trem.gain.value=1;const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=4.2;lg.gain.value=0.12;lfo.connect(lg);lg.connect(trem.gain);lfo.start(t);lfo.stop(t+dur+0.1);
+    g.connect(trem);trem.connect(keys);trem.connect(keysVerb);
+    osc('sine',hz(m),t,t+dur+0.1,g);
+    const b=ac.createGain();b.gain.setValueAtTime(0.0001,t);b.gain.exponentialRampToValueAtTime(0.035*v,t+0.004);b.gain.exponentialRampToValueAtTime(0.0001,t+0.5);b.connect(trem);osc('sine',hz(m)*4.01,t,t+0.6,b);
+  }
+  function padChord(notes,t,dur,bright){
+    const f=ac.createBiquadFilter();f.type='lowpass';f.Q.value=0.3;f.frequency.setValueAtTime(700+bright*900,t);f.frequency.linearRampToValueAtTime(1100+bright*1100,t+dur*0.5);f.frequency.linearRampToValueAtTime(800+bright*800,t+dur);
+    const g=ac.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(0.05,t+1.2);g.gain.setValueAtTime(0.05,t+dur-0.2);g.gain.linearRampToValueAtTime(0.0001,t+dur+1.4);
+    f.connect(g);g.connect(pads);g.connect(keysVerb);
+    for(const n of notes){osc('triangle',hz(n),t,t+dur+1.5,f,-6);osc('sawtooth',hz(n),t,t+dur+1.5,f,6)}
+  }
+  function choir(notes,t,dur){
+    const g=ac.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(0.035,t+1.5);g.gain.setValueAtTime(0.035,t+dur-0.3);g.gain.linearRampToValueAtTime(0.0001,t+dur+1.6);g.connect(pads);g.connect(keysVerb);
+    const f1=ac.createBiquadFilter(),f2=ac.createBiquadFilter();f1.type=f2.type='bandpass';f1.frequency.value=780;f2.frequency.value=1150;f1.Q.value=f2.Q.value=5;f1.connect(g);f2.connect(g);
+    for(const n of notes){for(const d of [-9,0,9]){const o=osc('sawtooth',hz(n),t,t+dur+1.7,f1,d);o.connect(f2)}}
+  }
+  function pluck(m,t,v){const g=ac.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.07*v,t+0.008);g.gain.exponentialRampToValueAtTime(0.0001,t+0.35);
+    const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(3200,t);f.frequency.exponentialRampToValueAtTime(900,t+0.3);f.connect(g);g.connect(keys);g.connect(dl);
+    osc('triangle',hz(m),t,t+0.4,f);osc('sine',hz(m)*2,t,t+0.2,f)}
+  function bell(m,t){const g=ac.createGain();env(g,t,0.003,0.05,1.6);g.connect(keys);g.connect(keysVerb);g.connect(dl);osc('sine',hz(m),t,t+1.7,g);const g2=ac.createGain();env(g2,t,0.002,0.02,0.4);g2.connect(keys);osc('sine',hz(m)*2.76,t,t+0.5,g2)}
+  let leadO=null,leadG=null,leadEnd=0;
+  function leadNote(m,t,dur){
+    if(!leadO||t>leadEnd){
+      leadO=ac.createOscillator();leadO.type='sine';leadG=ac.createGain();leadG.gain.value=0;
+      const tri=ac.createOscillator();tri.type='triangle';const tg=ac.createGain();tg.gain.value=0.25;
+      const vib=ac.createOscillator(),vg=ac.createGain();vib.frequency.value=5;vg.gain.value=7;vib.connect(vg);vg.connect(leadO.detune);vg.connect(tri.detune);
+      leadO.connect(leadG);tri.connect(tg);tg.connect(leadG);leadG.connect(lead);leadG.connect(keysVerb);leadG.connect(dl);
+      leadO.frequency.setValueAtTime(hz(m),t);tri.frequency.setValueAtTime(hz(m),t);
+      leadO.start(t);tri.start(t);vib.start(t);const stopAt=t+S*16*4;leadO.stop(stopAt);tri.stop(stopAt);vib.stop(stopAt);leadEnd=stopAt-1;leadO._tri=tri;
+    }
+    leadO.frequency.setTargetAtTime(hz(m),t,0.03);leadO._tri.frequency.setTargetAtTime(hz(m),t,0.03);
+    leadG.gain.setTargetAtTime(0.16,t,0.03);leadG.gain.setTargetAtTime(0.0001,t+dur,0.08);
+    burst(0.06,'bandpass',3000,3000,1,0.012,lead,t);
   }
 
   /* ---------- Sequenzer ---------- */
-  let tr=TRACKS[0],sec=0,barInSec=0,step=0,bar=0,nextT=0,motif=null;
-  function makeMotif(seed){let s=seed;const r=()=>(s=(s*16807)%2147483647)/2147483647;const n=[];
-    for(let b=0;b<4;b++)for(const st of [0,3,6,10,12,14]){if(r()<0.55)n.push({b,st,deg:Math.floor(r()*5),oct:r()<0.3?12:0,len:st===14?2:(r()<0.5?3:2)})}return n}
-  const TG=[1.25,1.15,0.82,1.12,0.92,0.8];
-  E.setTrack=i=>{const k=((i%TRACKS.length)+TRACKS.length)%TRACKS.length;tr=TRACKS[k];trackG.gain.setTargetAtTime(TG[k],now(),0.05);sec=0;barInSec=0;step=0;bar=0;motif=makeMotif(7+TRACKS.indexOf(tr)*31);E.trackName=tr.name;nextT=Math.max(nextT,now()+0.1)};
+  let tr=TRACKS[0],trIdx=0,sec=0,barInSec=0,step=0,bar=0,nextT=0,voicing=null,lastVo=-1,motifs=null;
+  const TG=[1,1,1,1,1,1];
+  function rng(seed){let s=seed;return()=>(s=(s*16807)%2147483647)/2147483647}
+  function makeMotif(seed){const r=rng(seed),n=[];const rhythm=[[0,3],[3,3],[6,2],[8,4],[12,2],[14,2]];
+    for(let b=0;b<4;b++)for(const [st,l] of rhythm){if(r()<(st===0?0.85:0.45))n.push({b,st,l:l+(r()<0.3?2:0),deg:Math.floor(r()*4),up:r()<0.25?12:0})}return n}
+  E.setTrack=i=>{trIdx=((i%TRACKS.length)+TRACKS.length)%TRACKS.length;tr=TRACKS[trIdx];trackG.gain.setTargetAtTime(TG[trIdx],now(),0.05);sec=0;barInSec=0;step=0;bar=0;voicing=null;lastVo=-1;
+    motifs=[makeMotif(11+trIdx*37),makeMotif(23+trIdx*53)];E.trackName=tr.name;nextT=Math.max(nextT,now()+0.1)};
   E.setTrack(0);
   E.section=()=>SECTIONS[sec][0];
-  E.chord=()=>{const [off,iv]=tr.chords[Math.floor(bar/2)%tr.chords.length];return [tr.root+off,iv]};
+  const chordIdx=()=>Math.floor(bar/2)%tr.prog.length;
+  E.chord=()=>{const [r,q]=tr.prog[chordIdx()];return [r+24,Q[q]]};
   function doStep(t,I,D){
-    const name=SECTIONS[sec][0],s16=step%16,[cr,iv]=E.chord(),lastBar=barInSec===SECTIONS[sec][1]-1;
-    const sw=(s16%2===1)?tr.swing*S:0;t+=sw;
-    const full=name==='A'||name==='B';
+    const name=SECTIONS[sec][0],s16=step%16,ci=chordIdx(),[root,qn]=tr.prog[ci],ints=Q[qn],lastBar=barInSec===SECTIONS[sec][1]-1;
+    const hum=(Math.random()-0.5)*0.006;
+    if(ci!==lastVo){voicing=voiceLead(voicing,root,ints,4);lastVo=ci}
+    const vo=voicing,chordStart=s16===0&&bar%2===0,drumsOn=name==='A'||name==='B'||name==='C';
     // Drums
-    if(full||name==='intro'){
-      const d=tr.drums,varBar=bar%4===3;
-      if(full){
-        if(d.k.includes(s16)||(varBar&&s16===13))kick(t);
-        if(d.s.includes(s16))snare(t);
-        if(d.g.includes(s16))snare(t,0.18);
-        if(lastBar&&s16>=12)snare(t,0.25+0.12*(s16-12));
-      }else if(s16===0&&barInSec>=4)kick(t,0.7);
-      const h=d.h;
-      if(h==='16'||(h==='off16')||(h==='8'&&s16%2===0)||(h==='off8'&&s16%4===2))hat(t,(s16%4===2?1:0.5)*(h==='off16'&&s16%2===0?0.6:1),h==='off8');
-      if(d.ride&&full&&s16%4===0)ride(t);
-      if(full&&barInSec===0&&s16===0)crash(t);
-    }
+    if(drumsOn){
+      const varB=(name==='B'||name==='C')&&bar%2===1;
+      if(s16===0||s16===10||(varB&&s16===13))kick(t+hum);
+      if(s16===4||s16===12)snare(t+hum);
+      if(s16===7)snare(t+hum,0.14);if(s16===15&&bar%2===0)snare(t+hum,0.1);if(varB&&s16===9)snare(t+hum,0.09);
+      if(lastBar&&s16>=13)snare(t+hum,0.12+0.08*(s16-13));
+      shaker(t+hum,(s16%4===2?1:s16%2===0?0.55:0.35)*(0.85+Math.random()*0.3));
+    }else if(name==='intro'&&barInSec>=6)shaker(t+hum,(s16%4===2?0.8:0.3));
     // Bass
-    if(full){
-      const pat=BASS_PATTERN[tr.bass],offs=BASS_OFF[tr.bass]||[];
-      pat.forEach(([st,l],k)=>{if(st===s16)bassNote(tr.bass,t,cr-24+(offs[k]||0),l*S,I)});
-    }else if(name==='break'&&s16===0&&bar%2===0)bassNote('sub',t,cr-24,S*30,I);
-    // Keys
-    const notes=iv.map(n=>cr+n);
-    if(tr.keys==='rhodes'){if(s16===0&&bar%2===0)notes.forEach((n,k)=>epiano(n,t+k*0.012,S*14,0.9));if(s16===10&&bar%2===1)notes.slice(1,4).forEach(n=>epiano(n+12,t,S*5,0.5))}
-    else if(tr.keys==='pad'){if(s16===0&&bar%2===0)padChord(notes.slice(0,4),t,S*32,name==='break'?2200:1400)}
-    else if(tr.keys==='blip'){if(s16%2===0&&(full||name==='break')){const n=notes[[0,2,1,3,2,1,3,0][(s16/2)%8]%notes.length];blip(n+12,t,s16%4===0?1:0.6)}else if(name==='intro'&&s16%4===0)blip(notes[0]+12,t,0.5)}
-    else if(tr.keys==='stab'){if((s16===6||s16===14||(bar%2===1&&s16===11))&&name!=='intro')stab(notes.slice(0,3).map(n=>n+12),t,1,1600+I*2500);if(name==='intro'&&s16===0)stab(notes.slice(0,3).map(n=>n+12),t,0.6,900)}
-    else if(tr.keys==='skank'){if(s16%4===2)stab(notes.slice(0,3).map(n=>n+12),t,0.8,1800+I*1500)}
-    if(tr.keys!=='pad'&&name==='break'&&s16===0&&bar%2===0)padChord(notes.slice(0,3),t,S*32,1600);
-    // Lead nur im Drop
-    if(name==='B'&&tr.lead&&motif){for(const n of motif)if(n.b===bar%4&&n.st===s16){const m=cr+12+iv[n.deg%iv.length]+n.oct;leadNote(tr.lead,m,t,n.len*S*1.6)}}
-    // Riser vor dem Drop
-    if(name==='break'&&barInSec===SECTIONS[sec][1]-2&&s16===0)riser(t,S*32);
-    // Bedrohung durch die Drohne: Alarmton
-    if(D>0.3&&s16===0&&bar%2===0)tone('sawtooth',hz(cr+24),hz(cr+25),S*12,0.02*D,music,t);
+    if(drumsOn){
+      const r=root-12*Math.floor((root-31)/12); // Grundton in G1..F#2
+      if(s16===0)subNote(t,r,S*9.5);
+      if(s16===10)subNote(t,bar%4===3?r+7:r,S*4.5);
+      if(s16===14&&bar%2===1)subNote(t,r+12,S*1.6,0.7);
+    }else if((name==='break'||(name==='intro'&&barInSec>=4))&&chordStart){const r=root-12*Math.floor((root-31)/12);subNote(t,r,S*31,0.7)}
+    // Tasten / Flächen
+    if(chordStart){
+      if(tr.keys==='pad'||name==='break'||name==='intro')padChord(vo,t,S*32,I);
+      if(tr.choir&&(name==='break'||name==='C'))choir(vo.slice(-3).map(n=>n+12),t,S*32);
+    }
+    if(tr.keys==='rhodes'||name==='break'){
+      const pat=bar%2===0?[0,10]:[3,6,11];
+      if(pat.includes(s16)){const d=s16===0?S*12:S*5;vo.forEach((n,k)=>rhodes(n,t+k*0.009+hum,d,s16===0?0.9:0.55))}
+    }
+    // Plucks / Regen
+    if(name==='B'||name==='C'||(name==='A'&&barInSec>=8)){
+      const up=vo.map(n=>n+12);
+      if(tr.arp==='up'&&s16%2===0)pluck(up[(s16/2)%up.length],t,s16%4===0?0.9:0.55);
+      else if(tr.arp==='wave'&&s16%2===0){const w=[0,1,2,3,2,1,0,1];pluck(up[w[(s16/2)%8]%up.length],t,0.7)}
+      else if(tr.arp==='rain'&&[0,3,6,9,11,14].includes(s16))pluck(up[(s16*7+bar)%up.length]+(s16===14?12:0),t,0.6);
+    }
+    if(name==='break'&&[0,6,11].includes(s16)&&bar%2===0)bell(vo[(s16+bar)%vo.length]+24,t);
+    // Melodie
+    if(tr.lead&&(name==='B'||name==='C')){
+      const mot=motifs[name==='B'?0:1];
+      for(const n of mot)if(n.b===bar%4&&n.st===s16){const scale=ints.filter(x=>x!==0);const m=root+24+12+scale[n.deg%scale.length]%12+n.up;leadNote(Math.min(m,86),t,n.l*S)}
+    }
+    // Übergänge
+    if((name==='intro'||name==='break')&&barInSec===SECTIONS[sec][1]-2&&s16===0)swell(t,S*32);
+    // Drohne: leiser, gleitender Warnton im Akkord
+    if(D>0.3&&chordStart)tone('sine',hz(vo[vo.length-1]+12),hz(vo[vo.length-1]+13),S*28,0.018*D,air,t);
   }
   E.tick=(until,I,D)=>{
     if(nextT<now())nextT=now()+0.05;
-    drumLP.frequency.setTargetAtTime(500+Math.pow(I,1.6)*19000,now(),0.25);
+    drumLP.frequency.setTargetAtTime(1500+Math.pow(I,1.5)*16500,now(),0.3);
     while(nextT<until){
       doStep(nextT,I,D);
       nextT+=S;step++;
       if(step%16===0){bar++;barInSec++;if(barInSec>=SECTIONS[sec][1]){barInSec=0;sec=sec===SECTIONS.length-1?1:sec+1}}
     }
   };
+  E.setGains=g=>{for(let i=0;i<g.length;i++)TG[i]=g[i];trackG.gain.setValueAtTime(TG[trIdx],now())};
 
   /* ---------- Effekte (leise gemischt) ---------- */
   E.sfx=(name,v=1)=>{
