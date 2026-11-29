@@ -310,6 +310,29 @@ RR.LEVELS.push(
    tower(a,78,94,-200,-172,6);
    a.bar('x',-203.5,82,90,9.2);
    tower(a,78,94,-240,-212,9);
+  }},
+ {name:'Funkenflug',sub:'Grind-Rails: Abfahrten, Schienen-Wechsel, Schienen-Kette',mood:'amber',goal:[222,-29.7,-206],traffic:true,
+  cps:[
+   {p:[0,0,3],yaw:NORTH,hint:'Spring auf die Schiene – grinden gibt Tempo, mit Leertaste springst du ab'},
+   {p:[0,-7,-95],r:5,yaw:EAST,hint:'Rechts auf die Schiene – kurz vor dem Ende rüber auf die nächste springen'},
+   {p:[88,-10,-94],r:5,yaw:NORTH,hint:'Links: lange Abfahrt – am Ende fliegst du weit'},
+   {p:[90,-24,-203],r:5,yaw:EAST,hint:'Rechts: Schienen-Kette – von Schiene zu Schiene springen. Paket holen!'}],
+  path:[{p:[0,0,3]},{p:[0,0,-15.5],a:'jump'},{p:[0,-4,-80]},{p:[0,-7,-92]},{p:[1,-7,-96]},{p:[10.5,-7,-96],a:'jump'},
+   {p:[36.5,-7.8,-96],a:'jump'},{p:[60,-8,-95]},{p:[86,-10,-95]},{p:[90,-10,-100]},{p:[90,-10,-109.5],a:'jump'},
+   {p:[90,-20,-176]},{p:[90,-24,-198]},{p:[91,-24,-206]},{p:[96.5,-24,-206],a:'jump'},
+   {p:[128,-25.6,-206],a:'jump'},{p:[168,-27.6,-207],a:'jump'},{p:[202,-29.5,-206]},{p:[222,-31,-206]}],
+  build(a){
+   tower(a,-6,6,-30,6,0);
+   a.rail(0,1.1,-18,0,-4,-80);
+   tower(a,-6,14,-110,-82,-7);
+   tower(a,-40,-12,-120,-40,140);tower(a,20,46,-75,-30,160);
+   a.rail(12,-6,-96,40,-8,-96);a.rail(44,-6.5,-95,80,-9.5,-95);
+   tower(a,76,104,-110,-84,-10);
+   a.rail(90,-9,-112,90,-20,-176);
+   tower(a,60,80,-176,-116,120);tower(a,100,120,-176,-116,100);
+   tower(a,80,98,-222,-186,-24);
+   a.rail(98,-23,-206,132,-26,-206);a.rail(136,-24.5,-207,172,-28,-207);a.rail(176,-26.5,-206,212,-30,-206);
+   tower(a,208,232,-218,-194,-31);
   }}
 );
 

@@ -8,7 +8,7 @@ const $ = id => document.getElementById(id);
 const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
 /* ---------- Level laden ---------- */
-const boxes = [], zips = [], drafts = [], bars = [];
+const boxes = [], zips = [], drafts = [], bars = [], rails = [];
 let glass = [];
 let defs = [], decos = [];
 const api = {
@@ -29,6 +29,8 @@ const api = {
   updraft(x1,x2,z1,z2,y1,y2){ drafts.push({min:[x1,y1,z1],max:[x2,y2,z2]}); },
   // Schwingstange: waagrecht entlang x oder z, auf Höhe y, quer bei c, von a0 bis a1
   bar(axis,c,a0,a1,y){ bars.push({axis,c,a0:Math.min(a0,a1),a1:Math.max(a0,a1),y}); },
+  // Grind-Rail: Schiene von A nach E (beliebige Richtung und Neigung)
+  rail(ax,ay,az,bx,by,bz){ const d=[bx-ax,by-ay,bz-az],len=Math.hypot(...d); rails.push({A:[ax,ay,az],E:[bx,by,bz],u:d.map(x=>x/len),len}); },
   // Glasdach: Scheiben à pane Meter entlang der längeren Seite, brechen kurz nach dem Betreten
   glass(x1,x2,z1,z2,top,pane=4){
     const alongX=(x2-x1)>(z2-z1),L0=alongX?x1:z1,L1=alongX?x2:z2;
@@ -43,7 +45,7 @@ let yaw=0,pitch=0,H=1.8,eye=1.66,ground=false,coyote=0,jumpBuf=0,mom=6;
 let slideT=0,wr=null,wrCool=0,mantle=null,wc=null,wcUsed=false,wcEnd=0,wcN=null;
 let zip=null,zipCool=0,rollT=0,rollBuf=0,crouchPrev=false,stun=0,turnLeft=0;
 let dip=0,bob=0,cp=0,lvl=0,L=LEVELS[0],killY=-26;
-let trick=null,trickQ=null,airTricks=[],style=0,padHit=false,camRoll=0,boostHit=null,boostT=0,inDraft=false,swing=null,swingCool=0,physT=0;
+let trick=null,trickQ=null,airTricks=[],style=0,padHit=false,camRoll=0,boostHit=null,boostT=0,inDraft=false,swing=null,swingCool=0,physT=0,grind=null,grindCool=0;
 let state='menu',elapsed=0,lockFailed=false;
 let droneDelay=0;const dPos=[0,0,0];
 let rec=[],recNext=0,ghostData=null,ghostOn=store.get('rr2-ghost-on')!=='0';
@@ -85,7 +87,7 @@ function flash(o){$('flash').style.opacity=o;setTimeout(()=>$('flash').style.opa
 function respawn(){
   const c=L.cps[cp];p[0]=c.p[0];p[1]=c.p[1];p[2]=c.p[2];
   v[0]=v[1]=v[2]=0;yaw=c.yaw||0;pitch=0;mom=6;wr=null;trick=null;trickQ=null;airTricks=[];
-  mantle=null;wc=null;wcEnd=0;zip=null;swing=null;slideT=0;rollT=0;stun=0;turnLeft=0;H=1.8;
+  mantle=null;wc=null;wcEnd=0;zip=null;swing=null;grind=null;slideT=0;rollT=0;stun=0;turnLeft=0;H=1.8;
   for(const b of glass){b.broken=false;b.breakAt=null}gfx.resetGlass&&gfx.resetGlass();
   $('hint').textContent=c.hint;
   if(L.chaser){dPos[0]=p[0]+Math.sin(yaw)*30;dPos[1]=p[1]+6;dPos[2]=p[2]+Math.cos(yaw)*30;droneDelay=2.5}
@@ -107,7 +109,7 @@ function update(dt){
   const f=(keys.KeyW?1:0)-(keys.KeyS?1:0), s=(keys.KeyD?1:0)-(keys.KeyA?1:0);
   const crouch=!!(keys.ShiftLeft||keys.ShiftRight||keys.KeyC);
   if(crouch&&!crouchPrev)rollBuf=0.45;crouchPrev=crouch;rollBuf-=dt;
-  jumpBuf=Math.max(0,jumpBuf-dt);wrCool=Math.max(0,wrCool-dt);zipCool=Math.max(0,zipCool-dt);swingCool=Math.max(0,swingCool-dt);wcEnd-=dt;
+  jumpBuf=Math.max(0,jumpBuf-dt);wrCool=Math.max(0,wrCool-dt);zipCool=Math.max(0,zipCool-dt);swingCool=Math.max(0,swingCool-dt);grindCool=Math.max(0,grindCool-dt);wcEnd-=dt;
   physT+=dt;
   for(const b of glass)if(b.breakAt&&!b.broken&&physT>=b.breakAt){b.broken=true;gfx.breakGlass&&gfx.breakGlass(b);RR.sfx&&RR.sfx('shatter')}
   if(turnLeft>0){const d=Math.min(turnLeft,Math.PI*dt/0.17);yaw+=d;turnLeft-=d}
@@ -120,6 +122,20 @@ function update(dt){
     mantle.t+=dt/0.3;const k=Math.min(1,mantle.t);
     p[1]=mantle.y0+(mantle.y1-mantle.y0)*(1-(1-k)*(1-k));
     if(k>=1){p[0]-=mantle.n[0]*0.45;p[2]-=mantle.n[2]*0.45;const sp=Math.max(6,mantle.sp);v[0]=-mantle.n[0]*sp;v[2]=-mantle.n[2]*sp;v[1]=0;mantle=null;ground=true}
+    return;
+  }
+  if(grind){
+    // Grinden: entlang der Schiene, beschleunigt leicht, bergab stärker
+    const g2=grind,rl=g2.rail,u=rl.u;
+    g2.spd=Math.max(5,Math.min(22,g2.spd+(2-G*u[1]*g2.dir)*dt));
+    g2.s+=g2.dir*g2.spd*dt;
+    p[0]=rl.A[0]+u[0]*g2.s;p[1]=rl.A[1]+u[1]*g2.s;p[2]=rl.A[2]+u[2]*g2.s;H=1.8;
+    v[0]=u[0]*g2.dir*g2.spd;v[1]=u[1]*g2.dir*g2.spd;v[2]=u[2]*g2.dir*g2.spd;
+    mom=Math.max(mom,Math.min(MAXM+3,g2.spd));
+    const exit=(jump)=>{v[1]=Math.max(v[1],0)+(jump?7:2);grind=null;grindCool=0.35;jumpBuf=0;if(jump)RR.sfx&&RR.sfx('jump')};
+    if(jumpBuf>0)exit(true);
+    else if(g2.s<0||g2.s>rl.len)exit(false);
+    else if(hitsAt(p[0],p[1]+0.05,p[2],H))exit(false);
     return;
   }
   if(swing){
@@ -250,6 +266,19 @@ function update(dt){
     const touching=hitsAt(p[0]-wr.n[0]*0.1,p[1],p[2]-wr.n[2]*0.1,H);
     if(!touching||ground||wr.t>1.5||f<=0||crouch||Math.hypot(v[0],v[2])<3){wr=null;wrCool=0.3}
   }
+  if(!ground&&grindCool<=0&&v[1]<=2&&!wr&&!wc){
+    for(const rl of rails){
+      const hx=p[0]-rl.A[0],hy=p[1]-rl.A[1],hz=p[2]-rl.A[2];
+      const t=hx*rl.u[0]+hy*rl.u[1]+hz*rl.u[2];if(t<0||t>rl.len-1)continue;
+      const qx=rl.A[0]+rl.u[0]*t,qy=rl.A[1]+rl.u[1]*t,qz=rl.A[2]+rl.u[2]*t;
+      const dh=Math.hypot(p[0]-qx,p[2]-qz),dy=p[1]-qy;
+      if(dh<1.15&&dy>-0.35&&dy<0.8){
+        const along=v[0]*rl.u[0]+v[2]*rl.u[2],dir=Math.abs(along)>0.5?Math.sign(along):Math.sign(fwd[0]*rl.u[0]+fwd[2]*rl.u[2]||1);
+        grind={rail:rl,s:t,dir,spd:Math.max(8,Math.abs(along),hs*0.9)};trick=null;trickQ=null;airTricks=[];
+        toast('Grind!');RR.sfx&&RR.sfx('grindstart');break;
+      }
+    }
+  }
   if(!ground&&swingCool<=0&&!wr&&!wc){
     for(const b of bars){
       const along=b.axis==='x'?p[0]:p[2],perp=b.axis==='x'?p[2]:p[0],hand=p[1]+H+0.1;
@@ -307,12 +336,12 @@ function showMenu(){
   $('ov').style.display='grid';$('hint').textContent='Wähle ein Level';$('warn').style.display='none';
 }
 function loadLevel(i){
-  boxes.length=0;zips.length=0;drafts.length=0;bars.length=0;defs=[];decos=[];lvl=i;L=LEVELS[i];
+  boxes.length=0;zips.length=0;drafts.length=0;bars.length=0;rails.length=0;defs=[];decos=[];lvl=i;L=LEVELS[i];
   L.build(api);
   RR.decorate(api,boxes,zips,L.cps,i,L.path?L.path.map(n=>n.p):null);
   glass=boxes.filter(b=>b.t==='gs');
   killY=Math.min(...L.cps.map(c=>c.p[1]),L.goal[1])-22;
-  gfx.buildLevel({mood:L.mood,defs,zips,decos,goal:L.goal,chaser:!!L.chaser,index:i,route:L.path?L.path.map(n=>n.p):null,traffic:!!L.traffic,drafts,bars});
+  gfx.buildLevel({mood:L.mood,defs,zips,decos,goal:L.goal,chaser:!!L.chaser,index:i,route:L.path?L.path.map(n=>n.p):null,traffic:!!L.traffic,drafts,bars,rails});
   RR.audioLevel&&RR.audioLevel(i,!!L.chaser);
   $('lvname').textContent=(i+1)+' · '+L.name;
   try{const g=JSON.parse(store.get('rr2-ghost-'+i)||'null');ghostData=g&&g.d&&g.d.length?g.d:null}catch(e){ghostData=null}
@@ -429,6 +458,7 @@ function frame(now){
   let wallSide=0;
   if(wr){wallSide=(wr.n[0]*rt[0]+wr.n[2]*rt[2])>0?-1:1;roll=-wallSide*-0.16}
   if(zip&&!reduce)roll=Math.sin(now/300)*0.03;
+  if(grind&&!reduce)roll=Math.sin(now/140)*0.035;
   camRoll+=(roll-camRoll)*Math.min(1,dt*8);
   let tx=0,ty=0,tz=0;
   if(trick&&!reduce){
@@ -448,15 +478,15 @@ function frame(now){
     pos:[p[0],p[1]+(zip?1.65:eye)-dip+by,p[2]],feet:p,
     yaw:yaw+ty,pitch:pitch+tx-(rollT>0&&!reduce?(1-rollT/0.5)*Math.PI*2:0),roll:camRoll+tz,
     fov,speed:hs,speed01:Math.max(0,Math.min(1,(hs-8)/9)),
-    drone:L.chaser?dPos:null,ghost,reduce
+    drone:L.chaser?dPos:null,ghost,reduce,grind:grind?[p[0],p[1],p[2]]:null,grindSpd:grind?grind.spd:0
   });
-  RR.audioUpdate&&RR.audioUpdate({state,speed:hs,ground,zip:!!zip,wr:!!wr,slide:slideT>0,air:!ground&&!zip&&!wr&&!swing,draft:inDraft,swing:!!swing,droneDist:L.chaser?droneDist:99,phase:bob,dt,flow:mom>MAXM+0.2});
+  RR.audioUpdate&&RR.audioUpdate({state,speed:hs,ground,zip:!!zip,wr:!!wr,slide:slideT>0,air:!ground&&!zip&&!wr&&!swing,draft:inDraft,swing:!!swing,grind:!!grind,droneDist:L.chaser?droneDist:99,phase:bob,dt,flow:mom>MAXM+0.2});
   requestAnimationFrame(frame);
 }
 
 /* Test-Zugang für die Physik-Tests */
 RR._test={update,respawn,loadLevel,tryTrick,TR,keys,p,v,
-  get:()=>({ground,wr,wc,mantle,zip,trick,style,mom,state,cp,yaw,killY,slideT,inDraft,swing,glass}),
+  get:()=>({ground,wr,wc,mantle,zip,trick,style,mom,state,cp,yaw,killY,slideT,inDraft,swing,glass,grind}),
   set:o=>{if('yaw' in o)yaw=o.yaw;if('mom' in o)mom=o.mom;if('state' in o)state=o.state;if('turn' in o)turnLeft=o.turn;if('jump' in o)jumpBuf=o.jump;if('cp' in o)cp=o.cp},
   boxes};
 

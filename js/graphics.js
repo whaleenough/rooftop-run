@@ -216,7 +216,7 @@ function city(L){
   for(const b of course){if(b.max[1]-b.min[1]>150)continue;x0=Math.min(x0,b.min[0]);x1=Math.max(x1,b.max[0]);z0=Math.min(z0,b.min[2]);z1=Math.max(z1,b.max[2]);yLo=Math.min(yLo,b.max[1]);yHi=Math.max(yHi,b.max[1])}
   for(const z of L.zips)for(const P of [z.A,z.E]){x0=Math.min(x0,P[0]);x1=Math.max(x1,P[0]);z0=Math.min(z0,P[2]);z1=Math.max(z1,P[2])}
   const cx=(x0+x1)/2,cz=(z0+z1)/2,ex=(x1-x0)/2,ez=(z1-z0)/2;
-  const zipPts=[];for(const z of L.zips)for(let k=0;k<=z.len;k+=3)zipPts.push([z.A[0]+z.u[0]*k,z.A[1]+z.u[1]*k,z.A[2]+z.u[2]*k]);
+  const zipPts=[];for(const z of L.zips.concat(L.rails||[]))for(let k=0;k<=z.len;k+=3)zipPts.push([z.A[0]+z.u[0]*k,z.A[1]+z.u[1]*k,z.A[2]+z.u[2]*k]);
   const routePts=[];if(L.route)for(let i=0;i+1<L.route.length;i++){const A=L.route[i],B=L.route[i+1],n=Math.max(1,Math.ceil(Math.hypot(B[0]-A[0],B[2]-A[2])/2));for(let k=0;k<=n;k++)routePts.push([A[0]+(B[0]-A[0])*k/n,A[1]+(B[1]-A[1])*k/n,A[2]+(B[2]-A[2])*k/n])}
   // frei = kollidiert nicht mit Strecke, Route, Seilen (außer der Turm endet tief unter der Strecke)
   const clear=(xa,xb,za,zb,top,m=9)=>{
@@ -259,7 +259,7 @@ function city(L){
   return {cx,cz,ex,ez,yLo,yHi};
 }
 /* Fliegender Verkehr: Bahnen über und unter der Strecke */
-let traffic=null,draftMeshes=[],glassMeshes=[],shards=[],glassMat=null,crackMat=null,shardMat=null;
+let traffic=null,draftMeshes=[],glassMeshes=[],shards=[],glassMat=null,crackMat=null,shardMat=null,sparks=null;
 function buildTraffic(B,on,seed){
   if(traffic){scene.remove(traffic.group);traffic.body.geometry.dispose();traffic.glow.geometry.dispose();traffic=null}
   if(!on)return;
@@ -386,6 +386,9 @@ gfx.init=function(){
   const sp=[];for(let i=0;i<2200;i++){const a=r()*Math.PI*2,e=0.05+r()*1.45;sp.push(Math.cos(a)*Math.cos(e)*2000,Math.sin(e)*2000,Math.sin(a)*Math.cos(e)*2000)}
   const sg=new T3.BufferGeometry();sg.setAttribute('position',new T3.Float32BufferAttribute(sp,3));
   stars=new T3.Points(sg,new T3.PointsMaterial({color:0xdfe8ff,size:1.6,sizeAttenuation:false,fog:false,transparent:true,opacity:0.85}));scene.add(stars);
+  {const n=260,pos=new Float32Array(n*3).fill(-9999),g=new T3.BufferGeometry();g.setAttribute('position',new T3.BufferAttribute(pos,3));
+   sparks={pts:new T3.Points(g,new T3.PointsMaterial({map:TEX.dot,color:0xffc070,size:0.14,transparent:true,blending:T3.AdditiveBlending,depthWrite:false})),vel:new Float32Array(n*3),life:new Float32Array(n),i:0,n};
+   sparks.pts.frustumCulled=false;scene.add(sparks.pts);}
   moon=new T3.Sprite(new T3.SpriteMaterial({map:TEX.glow,color:0xe8eeff,fog:false,depthWrite:false}));moon.scale.setScalar(200);scene.add(moon);
   clouds=new T3.Group();
   for(let i=0;i<30;i++){const s=new T3.Sprite(new T3.SpriteMaterial({map:TEX.puff,fog:false,transparent:true,opacity:0.6,depthWrite:false}));
@@ -468,6 +471,15 @@ gfx.buildLevel=function(L){
     m.add(new T3.LineSegments(new T3.EdgesGeometry(g),frameMat));
     levelRoot.add(m);b._mesh=m;glassMeshes.push(m);
   }
+  // Grind-Rails: Metallrohr mit rotem Leuchtstreifen und Stützen
+  for(const rl of (L.rails||[])){
+    const A=new T3.Vector3(...rl.A),E=new T3.Vector3(...rl.E),d=E.clone().sub(A);
+    const q=new T3.Quaternion().setFromUnitVectors(new T3.Vector3(0,1,0),d.clone().normalize()),mid=A.clone().add(E).multiplyScalar(0.5);
+    addGeo('metal',new T3.CylinderGeometry(0.09,0.09,rl.len,12),new T3.Matrix4().compose(mid,q,new T3.Vector3(1,1,1)));
+    addGeo('red',new T3.CylinderGeometry(0.05,0.05,rl.len,8),new T3.Matrix4().compose(mid.clone().add(new T3.Vector3(0,-0.09,0)),q,new T3.Vector3(1,1,1)));
+    addGeo('red',new T3.SphereGeometry(0.16,12,8),new T3.Matrix4().makeTranslation(...rl.A));addGeo('red',new T3.SphereGeometry(0.16,12,8),new T3.Matrix4().makeTranslation(...rl.E));
+    for(let k=0;k<=rl.len;k+=7){const x=rl.A[0]+rl.u[0]*k,y=rl.A[1]+rl.u[1]*k,z=rl.A[2]+rl.u[2]*k;boxFaces(x-0.05,x+0.05,y-6,y-0.07,z-0.05,z+0.05,'dark','dark',null)}
+  }
   // Schwingstangen mit Halterungen
   for(const bar of (L.bars||[])){
     const len=bar.a1-bar.a0,mid=(bar.a0+bar.a1)/2;
@@ -539,6 +551,13 @@ gfx.render=function(V){
   }
   updateTraffic(now/1000);
   for(const m of draftMeshes)m.material.map.offset.y-=dt*0.9;
+  if(sparks){
+    const P=sparks.pts.geometry.attributes.position.array;
+    if(V.grind){for(let k=0;k<5;k++){const i=sparks.i;sparks.i=(i+1)%sparks.n;P[i*3]=V.grind[0]+(Math.random()-0.5)*0.2;P[i*3+1]=V.grind[1]+0.02;P[i*3+2]=V.grind[2]+(Math.random()-0.5)*0.2;
+      sparks.vel[i*3]=(Math.random()-0.5)*4;sparks.vel[i*3+1]=1+Math.random()*3;sparks.vel[i*3+2]=(Math.random()-0.5)*4;sparks.life[i]=0.25+Math.random()*0.3}}
+    for(let i=0;i<sparks.n;i++){if(sparks.life[i]>0){sparks.life[i]-=dt;sparks.vel[i*3+1]-=18*dt;P[i*3]+=sparks.vel[i*3]*dt;P[i*3+1]+=sparks.vel[i*3+1]*dt;P[i*3+2]+=sparks.vel[i*3+2]*dt;if(sparks.life[i]<=0)P[i*3+1]=-9999}}
+    sparks.pts.geometry.attributes.position.needsUpdate=true;
+  }
   for(let i=shards.length-1;i>=0;i--){const s=shards[i];s.life-=dt;s.v[1]-=20*dt;s.m.position.x+=s.v[0]*dt;s.m.position.y+=s.v[1]*dt;s.m.position.z+=s.v[2]*dt;s.m.rotation.x+=s.r[0]*dt;s.m.rotation.y+=s.r[1]*dt;
     if(s.life<=0){levelRoot.remove(s.m);s.m.geometry.dispose();shards.splice(i,1)}}
   goalMesh.rotation.y+=dt*1.4;goalMesh.position.y=goalLight.position.y+Math.sin(now/400)*0.15;
