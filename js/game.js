@@ -8,7 +8,8 @@ const $ = id => document.getElementById(id);
 const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
 /* ---------- Level laden ---------- */
-const boxes = [], zips = [], drafts = [];
+const boxes = [], zips = [], drafts = [], bars = [];
+let glass = [];
 let defs = [], decos = [];
 const api = {
   box(x1,x2,y1,y2,z1,z2,t='w',solid=true){
@@ -25,7 +26,14 @@ const api = {
   // Speed-Booster: flacher Streifen auf dem Dach, schiebt in Richtung (dx,dz)
   boost(x1,x2,z1,z2,top,dx,dz){ api.box(x1,x2,top-0.06,top+0.02,z1,z2,'sb'); const b=defs[defs.length-1]; const l=Math.hypot(dx,dz); b.dir=[dx/l,dz/l]; },
   // Aufwind: Zone, die in der Luft nach oben trägt
-  updraft(x1,x2,z1,z2,y1,y2){ drafts.push({min:[x1,y1,z1],max:[x2,y2,z2]}); }
+  updraft(x1,x2,z1,z2,y1,y2){ drafts.push({min:[x1,y1,z1],max:[x2,y2,z2]}); },
+  // Schwingstange: waagrecht entlang x oder z, auf Höhe y, quer bei c, von a0 bis a1
+  bar(axis,c,a0,a1,y){ bars.push({axis,c,a0:Math.min(a0,a1),a1:Math.max(a0,a1),y}); },
+  // Glasdach: Scheiben à pane Meter entlang der längeren Seite, brechen kurz nach dem Betreten
+  glass(x1,x2,z1,z2,top,pane=4){
+    const alongX=(x2-x1)>(z2-z1),L0=alongX?x1:z1,L1=alongX?x2:z2;
+    for(let s=L0;s<L1-0.01;s+=pane){const e=Math.min(L1,s+pane);if(alongX)api.box(s,e,top-0.15,top,z1,z2,'gs');else api.box(x1,x2,top-0.15,top,s,e,'gs')}
+  }
 };
 
 /* ---------- Spieler ---------- */
@@ -35,7 +43,7 @@ let yaw=0,pitch=0,H=1.8,eye=1.66,ground=false,coyote=0,jumpBuf=0,mom=6;
 let slideT=0,wr=null,wrCool=0,mantle=null,wc=null,wcUsed=false,wcEnd=0,wcN=null;
 let zip=null,zipCool=0,rollT=0,rollBuf=0,crouchPrev=false,stun=0,turnLeft=0;
 let dip=0,bob=0,cp=0,lvl=0,L=LEVELS[0],killY=-26;
-let trick=null,trickQ=null,airTricks=[],style=0,padHit=false,camRoll=0,boostHit=null,boostT=0,inDraft=false;
+let trick=null,trickQ=null,airTricks=[],style=0,padHit=false,camRoll=0,boostHit=null,boostT=0,inDraft=false,swing=null,swingCool=0,physT=0;
 let state='menu',elapsed=0,lockFailed=false;
 let droneDelay=0;const dPos=[0,0,0];
 let rec=[],recNext=0,ghostData=null,ghostOn=store.get('rr2-ghost-on')!=='0';
@@ -56,14 +64,14 @@ function crashLanding(msg){ dip=0.35;toast(msg); }
 
 function hitsAt(x,y,z,h){
   for(const b of boxes)
-    if(x+R>b.min[0]&&x-R<b.max[0]&&y+h>b.min[1]+1e-4&&y<b.max[1]-1e-4&&z+R>b.min[2]&&z-R<b.max[2])return b;
+    if(!b.broken&&x+R>b.min[0]&&x-R<b.max[0]&&y+h>b.min[1]+1e-4&&y<b.max[1]-1e-4&&z+R>b.min[2]&&z-R<b.max[2])return b;
   return null;
 }
 function moveAxis(i,d,hits){
   p[i]+=d;
   const b=hitsAt(p[0],p[1],p[2],H);if(!b)return;
   if(i===1){
-    if(d<0){p[1]=b.max[1];ground=true;if(b.t==='p')padHit=true;if(b.t==='sb')boostHit=b}else p[1]=b.min[1]-H;
+    if(d<0){p[1]=b.max[1];ground=true;if(b.t==='p')padHit=true;if(b.t==='sb')boostHit=b;if(b.t==='gs'&&!b.breakAt){b.breakAt=physT+0.45;gfx.crackGlass&&gfx.crackGlass(b);RR.sfx&&RR.sfx('crack')}}else p[1]=b.min[1]-H;
     v[1]=0;return;
   }
   if(ground&&b.max[1]-p[1]<=0.45&&!hitsAt(p[0],b.max[1]+0.01,p[2],H)){p[1]=b.max[1]+0.001;return}
@@ -77,7 +85,8 @@ function flash(o){$('flash').style.opacity=o;setTimeout(()=>$('flash').style.opa
 function respawn(){
   const c=L.cps[cp];p[0]=c.p[0];p[1]=c.p[1];p[2]=c.p[2];
   v[0]=v[1]=v[2]=0;yaw=c.yaw||0;pitch=0;mom=6;wr=null;trick=null;trickQ=null;airTricks=[];
-  mantle=null;wc=null;wcEnd=0;zip=null;slideT=0;rollT=0;stun=0;turnLeft=0;H=1.8;
+  mantle=null;wc=null;wcEnd=0;zip=null;swing=null;slideT=0;rollT=0;stun=0;turnLeft=0;H=1.8;
+  for(const b of glass){b.broken=false;b.breakAt=null}gfx.resetGlass&&gfx.resetGlass();
   $('hint').textContent=c.hint;
   if(L.chaser){dPos[0]=p[0]+Math.sin(yaw)*30;dPos[1]=p[1]+6;dPos[2]=p[2]+Math.cos(yaw)*30;droneDelay=2.5}
   flash(0.5);
@@ -98,7 +107,9 @@ function update(dt){
   const f=(keys.KeyW?1:0)-(keys.KeyS?1:0), s=(keys.KeyD?1:0)-(keys.KeyA?1:0);
   const crouch=!!(keys.ShiftLeft||keys.ShiftRight||keys.KeyC);
   if(crouch&&!crouchPrev)rollBuf=0.45;crouchPrev=crouch;rollBuf-=dt;
-  jumpBuf=Math.max(0,jumpBuf-dt);wrCool=Math.max(0,wrCool-dt);zipCool=Math.max(0,zipCool-dt);wcEnd-=dt;
+  jumpBuf=Math.max(0,jumpBuf-dt);wrCool=Math.max(0,wrCool-dt);zipCool=Math.max(0,zipCool-dt);swingCool=Math.max(0,swingCool-dt);wcEnd-=dt;
+  physT+=dt;
+  for(const b of glass)if(b.breakAt&&!b.broken&&physT>=b.breakAt){b.broken=true;gfx.breakGlass&&gfx.breakGlass(b);RR.sfx&&RR.sfx('shatter')}
   if(turnLeft>0){const d=Math.min(turnLeft,Math.PI*dt/0.17);yaw+=d;turnLeft-=d}
   if(trick){
     trick.t+=dt;
@@ -109,6 +120,26 @@ function update(dt){
     mantle.t+=dt/0.3;const k=Math.min(1,mantle.t);
     p[1]=mantle.y0+(mantle.y1-mantle.y0)*(1-(1-k)*(1-k));
     if(k>=1){p[0]-=mantle.n[0]*0.45;p[2]-=mantle.n[2]*0.45;const sp=Math.max(6,mantle.sp);v[0]=-mantle.n[0]*sp;v[2]=-mantle.n[2]*sp;v[1]=0;mantle=null;ground=true}
+    return;
+  }
+  if(swing){
+    // Pendel um die Stange: Winkel th (0 = senkrecht darunter), Winkelgeschwindigkeit om
+    const s=swing,b=s.b,r=s.r;s.t+=dt;
+    s.om+=(-(G/r)*Math.sin(s.th)+(f>0?1.6*Math.sign(s.om||1):0))*dt;s.om*=(1-0.06*dt);s.th+=s.om*dt;
+    const perp=b.c+s.dir*r*Math.sin(s.th),y=b.y-r*Math.cos(s.th)-0.9;
+    if(b.axis==='x'){p[2]=perp}else{p[0]=perp}p[1]=y;H=1.8;
+    const vp=s.dir*r*s.om*Math.cos(s.th),vy=r*s.om*Math.sin(s.th);
+    if(b.axis==='x'){v[0]=0;v[2]=vp}else{v[2]=0;v[0]=vp}v[1]=vy;
+    const release=(boost)=>{
+      if(boost){ // verzeihend: Absprung immer nach vorn-oben, Winkel 35–57°
+        const sp=Math.max(r*Math.abs(s.om),6),phi=Math.max(0.6,Math.min(1.0,s.om>0?s.th:0.6));
+        const fwd=s.dir*sp*Math.cos(phi)*1.25;if(b.axis==='x'){v[2]=fwd;v[0]=0}else{v[0]=fwd;v[2]=0}
+        v[1]=sp*Math.sin(phi)*1.25+4.5;toast('Absprung!');RR.sfx&&RR.sfx('jump')}
+      mom=Math.max(mom,Math.min(MAXM+3,Math.hypot(v[0],v[2])));swing=null;swingCool=0.5;jumpBuf=0};
+    if(jumpBuf>0){s.queued=true;jumpBuf=0}
+    // zu früh gedrückt: auf den besten Moment warten; zu spät: sofort, Winkel wird korrigiert
+    if(s.queued&&(s.om<=0||s.th>=0.55))release(true);
+    else if(s.t>6||Math.abs(s.th)>2.4||hitsAt(p[0],p[1],p[2],H))release(false);
     return;
   }
   if(zip){
@@ -219,6 +250,18 @@ function update(dt){
     const touching=hitsAt(p[0]-wr.n[0]*0.1,p[1],p[2]-wr.n[2]*0.1,H);
     if(!touching||ground||wr.t>1.5||f<=0||crouch||Math.hypot(v[0],v[2])<3){wr=null;wrCool=0.3}
   }
+  if(!ground&&swingCool<=0&&!wr&&!wc){
+    for(const b of bars){
+      const along=b.axis==='x'?p[0]:p[2],perp=b.axis==='x'?p[2]:p[0],hand=p[1]+H+0.1;
+      if(along<b.a0-0.2||along>b.a1+0.2)continue;
+      if(Math.hypot(perp-b.c,hand-b.y)<1.25){
+        const vperp=b.axis==='x'?v[2]:v[0],dir=Math.abs(vperp)>0.5?Math.sign(vperp):(perp<b.c?1:-1),r=1.7;
+        const relP=(perp-b.c)*dir,relY=p[1]+0.9-b.y,th=Math.atan2(relP,-relY);
+        swing={b,dir,r,th,om:(vperp*dir*Math.cos(th)+v[1]*Math.sin(th))/r,t:0};
+        trick=null;trickQ=null;toast('Leertaste: Absprung');RR.sfx&&RR.sfx('grabbar');break;
+      }
+    }
+  }
   if(!ground&&zipCool<=0){
     for(const z of zips){
       const hx=p[0]-z.A[0],hy=p[1]+1.7-z.A[1],hz=p[2]-z.A[2];
@@ -264,11 +307,12 @@ function showMenu(){
   $('ov').style.display='grid';$('hint').textContent='Wähle ein Level';$('warn').style.display='none';
 }
 function loadLevel(i){
-  boxes.length=0;zips.length=0;drafts.length=0;defs=[];decos=[];lvl=i;L=LEVELS[i];
+  boxes.length=0;zips.length=0;drafts.length=0;bars.length=0;defs=[];decos=[];lvl=i;L=LEVELS[i];
   L.build(api);
   RR.decorate(api,boxes,zips,L.cps,i,L.path?L.path.map(n=>n.p):null);
+  glass=boxes.filter(b=>b.t==='gs');
   killY=Math.min(...L.cps.map(c=>c.p[1]),L.goal[1])-22;
-  gfx.buildLevel({mood:L.mood,defs,zips,decos,goal:L.goal,chaser:!!L.chaser,index:i,route:L.path?L.path.map(n=>n.p):null,traffic:!!L.traffic,drafts});
+  gfx.buildLevel({mood:L.mood,defs,zips,decos,goal:L.goal,chaser:!!L.chaser,index:i,route:L.path?L.path.map(n=>n.p):null,traffic:!!L.traffic,drafts,bars});
   RR.audioLevel&&RR.audioLevel(i,!!L.chaser);
   $('lvname').textContent=(i+1)+' · '+L.name;
   try{const g=JSON.parse(store.get('rr2-ghost-'+i)||'null');ghostData=g&&g.d&&g.d.length?g.d:null}catch(e){ghostData=null}
@@ -406,13 +450,13 @@ function frame(now){
     fov,speed:hs,speed01:Math.max(0,Math.min(1,(hs-8)/9)),
     drone:L.chaser?dPos:null,ghost,reduce
   });
-  RR.audioUpdate&&RR.audioUpdate({state,speed:hs,ground,zip:!!zip,wr:!!wr,slide:slideT>0,air:!ground&&!zip&&!wr,draft:inDraft,droneDist:L.chaser?droneDist:99,phase:bob,dt,flow:mom>MAXM+0.2});
+  RR.audioUpdate&&RR.audioUpdate({state,speed:hs,ground,zip:!!zip,wr:!!wr,slide:slideT>0,air:!ground&&!zip&&!wr&&!swing,draft:inDraft,swing:!!swing,droneDist:L.chaser?droneDist:99,phase:bob,dt,flow:mom>MAXM+0.2});
   requestAnimationFrame(frame);
 }
 
 /* Test-Zugang für die Physik-Tests */
 RR._test={update,respawn,loadLevel,tryTrick,TR,keys,p,v,
-  get:()=>({ground,wr,wc,mantle,zip,trick,style,mom,state,cp,yaw,killY,slideT,inDraft}),
+  get:()=>({ground,wr,wc,mantle,zip,trick,style,mom,state,cp,yaw,killY,slideT,inDraft,swing,glass}),
   set:o=>{if('yaw' in o)yaw=o.yaw;if('mom' in o)mom=o.mom;if('state' in o)state=o.state;if('turn' in o)turnLeft=o.turn;if('jump' in o)jumpBuf=o.jump;if('cp' in o)cp=o.cp},
   boxes};
 

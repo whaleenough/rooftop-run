@@ -20,7 +20,7 @@ const TRACKS=[
  {name:'Dusk Bloom',    prog:[[44,'maj9'],[41,'m9'],[37,'maj9'],[39,'sus7'],[36,'m9'],[41,'m9'],[37,'maj9'],[39,'six9']], keys:'pad',    arp:'up',   lead:true,  choir:true},
  {name:'Weightless',    prog:[[43,'maj9'],[40,'m9'],[36,'maj9'],[38,'six9'],[47,'m9'],[40,'m9'],[36,'maj9'],[45,'m9']], keys:'rhodes', arp:'wave', lead:true,  choir:true}
 ];
-const LEVEL_TRACK=[0,4,3,5,2,1,3,5,4];
+const LEVEL_TRACK=[0,4,3,5,2,1,3,5,4,1];
 const SECTIONS=[['intro',8],['A',16],['B',16],['break',8],['C',16]];
 
 /* Stimmführung: Leittöne zuerst (Terz, Septime, None, Quinte), jede Stimme zum nächsten Ton */
@@ -222,6 +222,9 @@ function makeEngine(ac){
       case 'cp':{const [r,iv]=E.chord();tone('sine',hz(r+24),hz(r+24),0.3,0.06,sfx,t,0.4);tone('sine',hz(r+24+iv[2]),hz(r+24+iv[2]),0.4,0.06,sfx,t+0.1,0.4);break}
       case 'goal':{const [r,iv]=E.chord();iv.concat([12]).forEach((n,i)=>tone('triangle',hz(r+24+n),hz(r+24+n),0.9,0.06,sfx,t+i*0.08,0.5));break}
       case 'boost':burst(0.5,'bandpass',300,3500,1.2,0.12,sfx,t,0.01);tone('sine',180,520,0.4,0.08,sfx,t,0.3);break;
+      case 'crack':[0,1].forEach(i=>tone('triangle',3200+Math.random()*1500,2600,0.05,0.035,sfx,t+i*0.04));break;
+      case 'shatter':burst(0.5,'highpass',5000,3000,0.7,0.12,sfx,t,0.002);for(let i=0;i<7;i++)tone('sine',2500+Math.random()*3500,2000+Math.random()*2000,0.15+Math.random()*0.25,0.025,sfx,t+Math.random()*0.25,0.3);break;
+      case 'grabbar':tone('triangle',620,520,0.12,0.07,sfx,t,0.2);burst(0.05,'bandpass',1800,1500,2,0.05,sfx,t);break;
       case 'caught':tone('sawtooth',600,80,0.5,0.1,sfx,t);break;
       case 'step':{const p=0.85+Math.random()*0.3;burst(0.045,'lowpass',800*p,450*p,0.8,0.025+0.035*v,sfx,t,0.002);break}
     }

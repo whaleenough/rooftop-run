@@ -281,6 +281,35 @@ RR.LEVELS.push(
    tower(a,96,130,-210,-194,0);
    a.updraft(131,146,-213,-191,-90,9);
    tower(a,146,182,-216,-188,8);
+  }},
+ {name:'Atrium',sub:'Glasdächer, die unter dir brechen – und Schwingstangen nach oben',mood:'dusk',goal:[86,10.3,-232],traffic:true,
+  cps:[
+   {p:[0,0,3],yaw:NORTH,hint:'Übers Glasdach rennen – es bricht unter dir weg, also nicht stehen bleiben!'},
+   {p:[0,0,-85],r:5,yaw:NORTH,hint:'Spring zur roten Stange: festhalten, schwingen – Leertaste, wenn du nach oben schwingst'},
+   {p:[0,3,-125],r:5,yaw:EAST,hint:'Rechts über die Glasbrücke – nicht stehen bleiben!'},
+   {p:[50,3,-125],r:4,yaw:EAST,hint:'Nächste Stange – hoch aufs Dach'},
+   {p:[86,6,-125],r:5,yaw:NORTH,hint:'Links übers lange Glasdach'},
+   {p:[86,6,-185],r:5,yaw:NORTH,hint:'Letzte Stange – Paket holen!'}],
+  path:[{p:[0,0,3]},{p:[0,0,-50]},{p:[0,0,-85]},{p:[0,0,-99.5],a:'jump'},{p:[0,0,-103.5],a:'swing'},
+   {p:[0,3,-120]},{p:[0,3,-125]},{p:[20,3,-125]},{p:[50,3,-125]},{p:[59.5,3,-125],a:'jump'},{p:[63.5,3,-125],a:'swing'},
+   {p:[80,6,-125]},{p:[86,6,-130]},{p:[86,6,-150]},{p:[86,6,-185]},{p:[86,6,-199.5],a:'jump'},{p:[86,6,-203.5],a:'swing'},
+   {p:[86,9,-220]},{p:[86,9,-232]}],
+  build(a){
+   tower(a,-6,6,-30,6,0);
+   a.glass(-4,4,-70,-30,0);                                   // Glasdach über dem Atrium
+   tower(a,-30,-10,-80,-20,90);tower(a,10,30,-80,-20,110);       // Atriumwände
+   tower(a,-6,6,-100,-70,0);
+   a.bar('x',-103.5,-4,4,3.2);
+   tower(a,-6,6,-140,-112,3);
+   a.glass(6,42,-128,-122,3);                                  // Glasbrücke
+   tower(a,42,60,-134,-116,3);
+   a.bar('z',63.5,-130,-120,6.2);
+   tower(a,72,100,-134,-116,6);
+   a.glass(80,92,-172,-134,6);                                 // langes Glasdach
+   tower(a,60,76,-200,-140,70);tower(a,96,112,-200,-140,80);
+   tower(a,78,94,-200,-172,6);
+   a.bar('x',-203.5,82,90,9.2);
+   tower(a,78,94,-240,-212,9);
   }}
 );
 
@@ -292,7 +321,7 @@ RR.decorate = function(a, solids, zips, cps, seedBase, route){
   const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
   const box = (x1,x2,y1,y2,z1,z2) => ({min:[x1,y1,z1],max:[x2,y2,z2]});
   const inter = (A,B,pad) => A.min[0]-pad<B.max[0]&&A.max[0]+pad>B.min[0]&&A.min[1]-pad<B.max[1]&&A.max[1]+pad>B.min[1]&&A.min[2]-pad<B.max[2]&&A.max[2]+pad>B.min[2];
-  const hot = solids.filter(b=>b.t==='r'||b.t==='p'||b.t==='sb').slice();
+  const hot = solids.filter(b=>b.t==='r'||b.t==='p'||b.t==='sb'||b.t==='gs').slice();
   for (const z of zips) for (const P of [z.A, z.E]) hot.push(box(P[0]-1,P[0]+2,P[1]-8,P[1]+1,P[2]-1,P[2]+1));
   for (const z of zips) { // die ganze Seilstrecke freihalten
     for (let s=0;s<=z.len;s+=2){const x=z.A[0]+z.u[0]*s,y=z.A[1]+z.u[1]*s,zz=z.A[2]+z.u[2]*s;hot.push(box(x-1,x+1,y-4,y,zz-1,zz+1))}

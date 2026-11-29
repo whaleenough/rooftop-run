@@ -259,7 +259,7 @@ function city(L){
   return {cx,cz,ex,ez,yLo,yHi};
 }
 /* Fliegender Verkehr: Bahnen über und unter der Strecke */
-let traffic=null,draftMeshes=[];
+let traffic=null,draftMeshes=[],glassMeshes=[],shards=[],glassMat=null,crackMat=null,shardMat=null;
 function buildTraffic(B,on,seed){
   if(traffic){scene.remove(traffic.group);traffic.body.geometry.dispose();traffic.glow.geometry.dispose();traffic=null}
   if(!on)return;
@@ -443,7 +443,7 @@ gfx.buildLevel=function(L){
   const lp=[];let zEnd=0;
   for(const b of L.defs){
     addDef(b);zEnd=Math.min(zEnd,b.min[2]);
-    if(b.solid&&b.t!=='i'&&b.t!=='pp'&&b.t!=='gl'&&b.max[1]-b.min[1]<=6){
+    if(b.solid&&b.t!=='i'&&b.t!=='pp'&&b.t!=='gl'&&b.t!=='gs'&&b.max[1]-b.min[1]<=6){
       const [x1,y1,z1]=b.min,[x2,y2,z2]=b.max;
       for(const y of [y1,y2])lp.push(x1,y,z1,x2,y,z1, x2,y,z1,x2,y,z2, x2,y,z2,x1,y,z2, x1,y,z2,x1,y,z1);
       for(const [x,z] of [[x1,z1],[x2,z1],[x2,z2],[x1,z2]])lp.push(x,y1,z,x,y2,z);
@@ -453,6 +453,32 @@ gfx.buildLevel=function(L){
   for(const d of L.decos)addDeco(d);
   const bounds=city(L);
   flushBuckets(levelRoot);
+  // Glasdächer: einzelne Scheiben, damit sie brechen können
+  if(!glassMat){
+    glassMat=new T3.MeshStandardMaterial({color:0xcfeeff,transparent:true,opacity:0.32,roughness:0.04,metalness:0.3,envMapIntensity:1.6,depthWrite:false});
+    crackMat=new T3.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:0.6,roughness:0.3,metalness:0.1,emissive:0x88aacc,emissiveIntensity:0.25,depthWrite:false});
+    shardMat=new T3.MeshStandardMaterial({color:0xdff4ff,transparent:true,opacity:0.7,roughness:0.05,metalness:0.4,side:T3.DoubleSide});
+  }
+  glassMeshes=[];shards=[];
+  const frameMat=new T3.LineBasicMaterial({color:M.night?0x7fd8ff:0x5d6b78});
+  for(const b of L.defs)if(b.t==='gs'){
+    const w=b.max[0]-b.min[0],h=b.max[1]-b.min[1],d=b.max[2]-b.min[2];
+    const g=new T3.BoxGeometry(w,h,d),m=new T3.Mesh(g,glassMat);
+    m.position.set((b.min[0]+b.max[0])/2,(b.min[1]+b.max[1])/2,(b.min[2]+b.max[2])/2);
+    m.add(new T3.LineSegments(new T3.EdgesGeometry(g),frameMat));
+    levelRoot.add(m);b._mesh=m;glassMeshes.push(m);
+  }
+  // Schwingstangen mit Halterungen
+  for(const bar of (L.bars||[])){
+    const len=bar.a1-bar.a0,mid=(bar.a0+bar.a1)/2;
+    const rot=bar.axis==='x'?[0,0,Math.PI/2]:[Math.PI/2,0,0];
+    const pos=bar.axis==='x'?[mid,bar.y,bar.c]:[bar.c,bar.y,mid];
+    addGeo('red',new T3.CylinderGeometry(0.06,0.06,len+0.6,10),mtx(pos[0],pos[1],pos[2],...rot));
+    for(const e of [bar.a0-0.3,bar.a1+0.3]){
+      const px=bar.axis==='x'?e:bar.c,pz=bar.axis==='x'?bar.c:e;
+      boxFaces(px-0.12,px+0.12,bar.y-40,bar.y+0.35,pz-0.12,pz+0.12,'dark','dark',null);
+    }
+  }
   // Aufwind: durchscheinende Lichtsäulen mit aufsteigenden Schlieren
   draftMeshes=[];
   for(const u of (L.drafts||[])){
@@ -477,6 +503,17 @@ gfx.resize=function(){
   renderer.setSize(innerWidth,innerHeight);
   if(composer)composer.setSize(innerWidth,innerHeight);
 };
+gfx.crackGlass=b=>{if(b._mesh)b._mesh.material=crackMat};
+gfx.breakGlass=b=>{
+  if(!b._mesh)return;b._mesh.visible=false;
+  const c=b._mesh.position,w=b.max[0]-b.min[0],d=b.max[2]-b.min[2];
+  for(let i=0;i<26;i++){
+    const m=new T3.Mesh(new T3.PlaneGeometry(0.2+Math.random()*0.5,0.2+Math.random()*0.5),shardMat);
+    m.position.set(c.x+(Math.random()-0.5)*w,c.y,c.z+(Math.random()-0.5)*d);m.rotation.set(Math.random()*3,Math.random()*3,0);
+    levelRoot.add(m);shards.push({m,v:[(Math.random()-0.5)*3,-1-Math.random()*3,(Math.random()-0.5)*3],r:[Math.random()*8,Math.random()*8],life:2});
+  }
+};
+gfx.resetGlass=()=>{for(const m of glassMeshes){m.visible=true;m.material=glassMat}for(const s of shards){levelRoot.remove(s.m);s.m.geometry.dispose()}shards=[]};
 gfx._dbg=()=>({renderer,scene,sun,hemi,M,mats});
 
 gfx.render=function(V){
@@ -502,6 +539,8 @@ gfx.render=function(V){
   }
   updateTraffic(now/1000);
   for(const m of draftMeshes)m.material.map.offset.y-=dt*0.9;
+  for(let i=shards.length-1;i>=0;i--){const s=shards[i];s.life-=dt;s.v[1]-=20*dt;s.m.position.x+=s.v[0]*dt;s.m.position.y+=s.v[1]*dt;s.m.position.z+=s.v[2]*dt;s.m.rotation.x+=s.r[0]*dt;s.m.rotation.y+=s.r[1]*dt;
+    if(s.life<=0){levelRoot.remove(s.m);s.m.geometry.dispose();shards.splice(i,1)}}
   goalMesh.rotation.y+=dt*1.4;goalMesh.position.y=goalLight.position.y+Math.sin(now/400)*0.15;
   if(V.drone){drone.position.set(V.drone[0],V.drone[1]+Math.sin(now/250)*0.15,V.drone[2]);drone.lookAt(f[0],f[1]+1.4,f[2]);for(let i=0;i<4;i++)drone.children[i].rotation.y+=dt*40}
   ghost.visible=!!V.ghost;
